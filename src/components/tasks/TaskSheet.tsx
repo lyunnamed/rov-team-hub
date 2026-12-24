@@ -773,7 +773,7 @@ export function TaskSheet({
 
           {!editable && (
             <p className="my-3 rounded-[6px] bg-muted px-3 py-2 text-xs text-muted-foreground">
-              {tt("只有隊長、負責人或建立者可以修改這個任務，但所有人都可以留言。", "Only leaders, the assignee or the creator can edit this task. Anyone can comment.")}
+              {tt("只有隊長或老師可以修改這個任務，但所有人都可以留言。", "Only leaders and teachers can edit this task. Anyone can comment.")}
             </p>
           )}
         </aside>

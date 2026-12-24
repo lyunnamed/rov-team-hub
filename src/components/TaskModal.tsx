@@ -10,7 +10,8 @@ import { ColorCell } from "@/components/board/ColorCell";
 import { AvatarStack, PeopleChecklist, peopleSummary } from "@/components/board/PersonCell";
 import { Choice } from "@/components/tasks/shared";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { isAssignedTo, type ChecklistItem, type Me, type Member, type Task } from "@/lib/types";
+import { isStaff } from "@/lib/roles";
+import { type ChecklistItem, type Me, type Member, type Task } from "@/lib/types";
 
 export default function TaskModal({
   mode,
@@ -35,11 +36,7 @@ export default function TaskModal({
 }) {
   const { t } = useI18n();
   const { confirm, toast } = useDialogs();
-  const canEdit =
-    mode === "create" ||
-    isStaffRole(me.role) ||
-    (!!task && isAssignedTo(task, me.id)) ||
-    task?.created_by === me.id;
+  const canEdit = mode === "create" || isStaff(me.role);
 
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
@@ -322,7 +319,7 @@ export default function TaskModal({
               <button className={BTN_GHOST} onClick={onClose} disabled={busy}>
                 {t("取消")}
               </button>
-              {mode === "edit" && isStaffRole(me.role) && (
+              {mode === "edit" && isStaff(me.role) && (
                 <button
                   onClick={remove}
                   disabled={busy}
@@ -334,15 +331,11 @@ export default function TaskModal({
             </div>
           ) : (
             <p className="pt-2 text-xs text-ink-tertiary">
-              {t("只有隊長、負責人或建立者可以修改這個任務。")}
+              {t("只有隊長或老師可以修改這個任務。")}
             </p>
           )}
         </div>
       </div>
     </div>
   );
-}
-
-function isStaffRole(role: string) {
-  return role === "leader" || role === "teacher";
 }

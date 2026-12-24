@@ -86,9 +86,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "結束日期不能早於開始日期" }, { status: 400 });
   }
 
-  // 審批鏈：老師提案直接生效；隊長提案跳過隊長層級；成員提案送隊長審批
-  const status =
-    user.role === "teacher" ? "approved" : isStaff(user.role) ? "pending_teacher" : "pending_leader";
+  const status = isStaff(user.role) ? "approved" : "pending_leader";
 
   // 「可認領」專案僅幹部可開；可選擇是否計入隊長自己的統計
   const claimable = isStaff(user.role) && body?.claimable === true;
@@ -113,30 +111,17 @@ export async function POST(req: NextRequest) {
   const origin = req.nextUrl.origin;
   // after()：回應先返回，通知在背景發送（Power Automate 冷啟動慢也不拖慢提案）
   if (status === "pending_leader") {
-    after(() => notifyTeams("leader_cycle",
-      `📋 新專案提案「${title}」待隊長批准`,
-      `提案人：${user.display_name}｜期間：${start} ~ ${end}`,
-      `${origin}/cycles`));
-  } else if (status === "pending_teacher") {
-    after(() => notifyTeams("teacher_cycle",
-      `📋 新專案提案「${title}」待老師批准`,
-      `提案人：${user.display_name}｜期間：${start} ~ ${end}`,
-      `${origin}/cycles`));
-  }
-  {
-    const proposer = user.display_name;
-    const summary = `「${title}」（${start} ~ ${end}）由 ${proposer} 提出`;
-    if (status === "pending_leader") {
-      after(async () => {
-        const leaders = await roleUserIds("leader");
-        await pushToUsers(leaders, "📋 有新的專案提案待你審批", summary, "/cycles", user.id);
-      });
-    } else if (status === "pending_teacher") {
-      after(async () => {
-        const teachers = await roleUserIds("teacher");
-        await pushToUsers(teachers, "📋 有新的專案提案待老師審批", summary, "/cycles", user.id);
-      });
+    for (const channel of ["leader_cycle", "teacher_cycle"] as const) {
+      after(() => notifyTeams(channel,
+        `📋 新專案提案「${title}」待審批`,
+        `提案人：${user.display_name}｜期間：${start} ~ ${end}`,
+        `${origin}/cycles`));
     }
+    after(async () => {
+      const [leaders, teachers] = await Promise.all([roleUserIds("leader"), roleUserIds("teacher")]);
+      await pushToUsers([...leaders, ...teachers], "📋 有新的專案提案待審批",
+        `「${title}」由 ${user.display_name} 提出`, "/cycles", user.id);
+    });
   }
 
   return NextResponse.json({ ok: true, id: cycleId });

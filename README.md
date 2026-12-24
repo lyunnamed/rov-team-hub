@@ -14,28 +14,19 @@ English-only.
 |---|---|
 | Home | Competition countdown, active / overdue / due-this-week stats, my tasks, upcoming events |
 | Calendar | Month view showing task deadlines and events (meetings / water tests / competitions); click a date for details; leaders can add events |
-| Projects | Members propose projects (date range + collaborators) → leader approval → teacher approval → active; tasks can belong to projects; staff see per-member project stats and completion |
+| Projects | Members propose projects (date range + collaborators) → leader or teacher approval → active; tasks can belong to projects; staff see per-member project stats and completion |
 | Parts Purchasing | Request → **teacher approval** → ordered → arrived, with estimated / actual spend stats |
 | Inventory | Search where anything is stored (e.g. `M3` → `4-A-14`), room map with the cabinet/bin highlighted, one-tap "low" / "empty" reports, items kept in several places are flagged, "Request restock" pre-fills a Parts request, printable QR labels that open the item page |
 | Equipment | Loan register (who took it, due back, overdue turns red), maintenance status |
 | Dive Logs | What was tested, issues found, fixes applied, items to re-verify — one click to convert into a tracked task |
-| Admin (leader) | Team name, competition date, member accounts / password resets, notifications, iCal subscription |
+| Admin (leader or teacher) | Team name, competition date, member accounts / password resets, notifications, iCal subscription |
 | Display board | Full-screen wall dashboard (`/display`) — dark HUD style, live clock, cycle progress, month calendar |
 
-### Project approval chain
+### Project approval
 
-```
-Member proposal (name, date range, collaborators, goal)
-  → [PENDING LEADER] → leader approves → [PENDING TEACHER] → teacher approves → [ACTIVE] → mark complete → [COMPLETED]
-  → leader or teacher rejects → [REJECTED] → proposer can edit and resubmit
-Leader's own proposal: skips the leader level, goes straight to the teacher
-Teacher's own proposal: goes live immediately
-Teachers can also directly approve anything pending leader approval (final say)
-```
-
-Tasks are created and ticked inside the cycle card; each cycle shows task
-completion. Leaders and teachers see per-member participation stats at the
-bottom of the cycles page.
+A leader or teacher can approve or reject a member proposal, including
+older proposals waiting for teacher review. Staff proposals are approved
+immediately. Rejected proposals can be edited and resubmitted by the proposer.
 
 ### Claimable cycles
 
@@ -47,12 +38,10 @@ posted cycle counts toward their own cycle statistics.
 
 ### How teacher approval works (parts purchasing)
 
-No teacher account needed. Once a part request is submitted, the leader clicks
-**Copy teacher approval link** on the Parts page and sends it via LINE /
-Messenger. The teacher opens the page, sees the request, and presses Approve
-or Reject (with optional note) — the result is written back automatically.
-Each request link carries a one-time random token that expires in 72 hours.
-Staff can also approve directly inside the app.
+A leader or teacher can copy the approval link from Parts. The recipient
+must sign in with a teacher account and reopen the link. The link expires
+after 72 hours and only works while the request is pending. Teachers can
+also review requests directly on the Parts page.
 
 ### Notifications
 
@@ -95,7 +84,7 @@ npm start     # serves on http://localhost:3000
 | Account | Password | Role |
 |---|---|---|
 | `leader` | `rov2026` | Leader |
-| `teacher` | `rov2026` | Teacher (same top-level permissions as leader) |
+| `teacher` | `rov2026` | Teacher (including purchasing decisions) |
 | `member` | `rov2026` | Member (demo) |
 | `dashboard` | `123` | Wall display — login redirects to the board |
 
@@ -105,15 +94,24 @@ npm start     # serves on http://localhost:3000
 
 ## Permissions
 
-Teachers and leaders share the same top-level permissions; the difference is
-positioning only. Teachers can always use the no-login approval links too.
+Roles come from the signed-in user's database record. The Google email
+lists set the initial role on account creation. For existing accounts,
+change the role under Admin → Members.
 
-| Action | Leader / Teacher | Member |
-|---|---|---|
-| Create tasks, update status, tick subtasks, borrow equipment, write dive logs, request parts | ✅ | ✅ |
-| Edit task content | Any task | Own assigned / created |
-| **Approve parts in-app**, approval links | ✅ | ❌ (link may be pressed by teacher only) |
-| Delete tasks / events / equipment, parts progress, edit calendar, team settings, member management | ✅ | ❌ |
+| Action | Teacher | Leader | Member |
+|---|---|---|---|
+| Create tasks and comment | Yes | Yes | Yes |
+| Edit, complete, reorder or delete tasks and manage checklists | Yes | Yes | No |
+| Approve projects or delete other people's projects | Yes | Yes | No |
+| Manage events, delete equipment or delete dive logs | Yes | Yes | No |
+| Manage subteams, members, settings and leader roles | Yes | Yes | No |
+| Grant teacher access or reset teacher passwords | Yes | No | No |
+| Edit purchase request details | Yes | Pending only | Own pending only |
+| Change purchase status, decisions, order details or actual price | Yes | No | No |
+| Delete purchase requests | Yes | Yes | Own pending only |
+
+Run the permission checks with `node --test tests/permissions.test.mjs`.
+They use simulated sessions and database responses.
 
 ## Data & backup (live: Supabase)
 
@@ -267,7 +265,7 @@ Everything is a JSON REST API (`/api/...`) called with the cookie session
 | `/api/events` `/api/events/[id]` | CRUD | Calendar events |
 | `/api/cycles` `/api/cycles/[id]` | CRUD | Projects (`action: approve/reject/complete/resubmit/claim`) |
 | `/api/parts` `/api/parts/[id]` | CRUD | Parts purchasing |
-| `/api/approve/[token]` | GET/POST | Teacher no-login approval |
+| `/api/approve/[token]` | GET/POST | Signed-in teacher approval |
 | `/api/inventory` `/api/inventory/[id]` `/api/inventory/[id]/report` | CRUD / POST | Inventory items + locations; report `in_stock` / `low` / `empty` (tables auto-created on first call, or `node scripts/migrate-inventory.mjs`) |
 | `/api/equipment` `/api/equipment/[id]` | CRUD | Equipment loans (`action: borrow/return/maintenance`) |
 | `/api/divelogs` `/api/divelogs/[id]` | CRUD | Dive logs |

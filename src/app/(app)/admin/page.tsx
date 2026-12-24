@@ -1,7 +1,8 @@
 "use client";
+import { tt } from "@/lib/i18n-core";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isTeacher } from "@/lib/roles";
 
 
 import { useEffect, useState } from "react";
@@ -72,34 +73,40 @@ export default function AdminPage() {
   const [resetPw, setResetPw] = useState("");
   const [logs, setLogs] = useState<AuditRow[]>([]);
 
-  async function load() {
-    const [u, s, m, a] = await Promise.all([
+  function load(isActive = () => true) {
+    return Promise.all([
       api<{ user: Me | null }>("/api/auth/me"),
       api<AdminSettings>("/api/admin/settings"),
       api<{ members: Member[] }>("/api/members"),
       api<{ logs: AuditRow[] }>("/api/admin/audit-log").catch(() => ({ logs: [] as AuditRow[] })),
-    ]);
-    setMe(u.user);
-    setSettings(s);
-    setTeamName(s.team_name);
-    setCompDate(s.competition_date ?? "");
-    setWebhook(s.discord_webhook ?? "");
+    ]).then(([u, s, m, a]) => {
+      if (!isActive()) return;
+      setMe(u.user);
+      setSettings(s);
+      setTeamName(s.team_name);
+      setCompDate(s.competition_date ?? "");
+      setWebhook(s.discord_webhook ?? "");
 
-    setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
-    setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
-    setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
-    setGoogleClientId(s.google_client_id ?? "");
-    setGoogleClientSecret(s.google_client_secret ?? "");
-    setGoogleDomains(s.google_domains ?? "");
-    setGoogleLeaderEmails(s.google_leader_emails ?? "");
-    setGoogleTeacherEmails(s.google_teacher_emails ?? "");
-    setMembers(m.members);
-    setLogs(a.logs ?? []);
-    setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+      setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
+      setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
+      setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
+      setGoogleClientId(s.google_client_id ?? "");
+      setGoogleClientSecret(s.google_client_secret ?? "");
+      setGoogleDomains(s.google_domains ?? "");
+      setGoogleLeaderEmails(s.google_leader_emails ?? "");
+      setGoogleTeacherEmails(s.google_teacher_emails ?? "");
+      setMembers(m.members);
+      setLogs(a.logs ?? []);
+      setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+    });
   }
 
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
+    let active = true;
+    load(() => active).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
 
   if (error) return <PageError message={error} />;
@@ -131,7 +138,7 @@ export default function AdminPage() {
           google_client_secret: googleClientSecret,
           google_domains: googleDomains,
           google_leader_emails: googleLeaderEmails,
-          google_teacher_emails: googleTeacherEmails,
+          ...(isTeacher(me?.role) ? { google_teacher_emails: googleTeacherEmails } : {}),
         }),
       });
       setSettings(s);
@@ -501,7 +508,7 @@ export default function AdminPage() {
           </div>
           <div>
             <label className="mb-1 block text-sm text-ink-subtle">
-              {t("隊長 email（這些 Google 帳號登入＝隊長）")}
+              {tt("隊長 email（僅限新帳號）", "Leader emails (new accounts only)")}
             </label>
             <Input
               placeholder="leader@ssc.edu.hk"
@@ -511,10 +518,11 @@ export default function AdminPage() {
           </div>
           <div>
             <label className="mb-1 block text-sm text-ink-subtle">
-              {t("老師 email（這些 Google 帳號登入＝老師）")}
+              {tt("老師 email（僅限新帳號）", "Teacher emails (new accounts only)")}
             </label>
             <Input
               placeholder="teacher@ssc.edu.hk"
+              disabled={!isTeacher(me.role)}
               value={googleTeacherEmails}
               onChange={(e) => setGoogleTeacherEmails(e.target.value)}
             />
@@ -556,19 +564,19 @@ export default function AdminPage() {
                     </Select>
                   </td>
                   <td className="px-2 py-2.5">
-                    <Select value={m.role} onValueChange={(value) => value && updateMember(m, { role: value })}>
+                    <Select disabled={m.id === me.id || (isTeacher(m.role) && !isTeacher(me.role))} value={m.role} onValueChange={(value) => value && updateMember(m, { role: value })}>
                       <SelectTrigger className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="member">{t("隊員")}</SelectItem>
-                        <SelectItem value="teacher">{t("老師")}</SelectItem>
+                        {isTeacher(me.role) && <SelectItem value="teacher">{t("老師")}</SelectItem>}
                         <SelectItem value="leader">{t("隊長")}</SelectItem>
                       </SelectContent>
                     </Select>
                   </td>
                   <td className="px-2 py-2.5 text-right">
-                    {resetId === m.id ? (
+                    {isTeacher(m.role) && !isTeacher(me.role) ? null : resetId === m.id ? (
                       <span className="inline-flex gap-1">
                         <Input
                           className="w-28 rounded-lg border border-hairline-strong bg-surface-2 px-2 py-1 text-xs"
@@ -648,7 +656,7 @@ export default function AdminPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="member">{t("角色")}：{t("隊員")}</SelectItem>
-              <SelectItem value="teacher">{t("角色")}：{t("老師")}</SelectItem>
+              {isTeacher(me.role) && <SelectItem value="teacher">{t("角色")}：{t("老師")}</SelectItem>}
               <SelectItem value="leader">{t("角色")}：{t("隊長")}</SelectItem>
             </SelectContent>
           </Select>

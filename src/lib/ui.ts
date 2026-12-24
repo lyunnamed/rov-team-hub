@@ -113,8 +113,8 @@ export const CYCLE_STATUSES: {
   chip: string;
   label: string;
 }[] = [
-  { key: "pending_leader", zh: "待隊長審批", en: "Leader Review", color: "#fdab3d", chip: "border-transparent bg-[#fdab3d] text-white", get label() { return tt(this.zh, this.en); } },
-  { key: "pending_teacher", zh: "待老師審批", en: "Teacher Review", color: "#a25ddc", chip: "border-transparent bg-[#a25ddc] text-white", get label() { return tt(this.zh, this.en); } },
+  { key: "pending_leader", zh: "待審批", en: "Pending review", color: "#fdab3d", chip: "border-transparent bg-[#fdab3d] text-white", get label() { return tt(this.zh, this.en); } },
+  { key: "pending_teacher", zh: "待審批", en: "Pending review", color: "#a25ddc", chip: "border-transparent bg-[#a25ddc] text-white", get label() { return tt(this.zh, this.en); } },
   { key: "active", zh: "進行中", en: "Active", color: "#fdab3d", chip: "border-transparent bg-[#fdab3d] text-white", get label() { return tt(this.zh, this.en); } },
   { key: "approved", zh: "已核准", en: "Approved", color: "#579bfc", chip: "border-transparent bg-[#579bfc] text-white", get label() { return tt(this.zh, this.en); } },
   { key: "late", zh: "遲交", en: "Late", color: "#df2f4a", chip: "border-transparent bg-[#df2f4a] text-white", get label() { return tt(this.zh, this.en); } },

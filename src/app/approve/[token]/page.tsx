@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { getSessionUser } from "@/lib/auth";
+import { isTeacher } from "@/lib/roles";
 import { cookies } from "next/headers";
 import { getPartByToken } from "@/lib/db";
 import { subteamLabel } from "@/lib/ui";
@@ -13,6 +16,15 @@ export default async function ApprovePage({
   const { token } = await params;
   const lang = (await cookies()).get("rov_lang")?.value === "zh" ? "zh" : "en";
   const t = (zh: string, en: string) => (lang === "en" ? en : zh);
+  const user = await getSessionUser();
+  if (!isTeacher(user?.role)) {
+    return (
+      <main className="mx-auto max-w-md p-8 text-center">
+        <p>{t("只有老師可以審批。請登入老師帳號後重新開啟此連結。", "Sign in with a teacher account, then reopen this link to review the request.")}</p>
+        <Link className="underline" href={user ? "/account" : "/login"}>{user ? t("帳號", "Account") : t("登入", "Sign in")}</Link>
+      </main>
+    );
+  }
   const part = await getPartByToken(token);
 
   return (

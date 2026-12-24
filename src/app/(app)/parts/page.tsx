@@ -1,7 +1,7 @@
 "use client";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
-import { isStaff } from "@/lib/roles";
+import { canEditRequest, isStaff, isTeacher } from "@/lib/roles";
 
 
 import { useEffect, useState } from "react";
@@ -49,35 +49,44 @@ export default function PartsPage() {
   const [subteam, setSubteam] = useState("general");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    const [p, u] = await Promise.all([
+  function load(isActive = () => true) {
+    return Promise.all([
       api<{ parts: Part[] }>("/api/parts"),
       api<{ user: Me | null }>("/api/auth/me"),
-    ]);
-    setParts(p.parts);
-    setMe(u.user);
+    ]).then(([p, u]) => {
+      if (!isActive()) return;
+      setParts(p.parts);
+      setMe(u.user);
+    });
   }
 
   const bgReload = () => { load().catch(() => {}); };
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
-    // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("new") === "1") {
-      setName(params.get("name") ?? "");
-      setSpec(params.get("spec") ?? "");
-      setPurpose(params.get("purpose") ?? "");
-      setLink(params.get("link") ?? "");
-      setEstPrice(params.get("est_price") ?? "");
-      setShowForm(true);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
+    let active = true;
+    load(() => active).then(() => {
+      if (!active) return;
+      // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("new") === "1") {
+        setName(params.get("name") ?? "");
+        setSpec(params.get("spec") ?? "");
+        setPurpose(params.get("purpose") ?? "");
+        setLink(params.get("link") ?? "");
+        setEstPrice(params.get("est_price") ?? "");
+        setShowForm(true);
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    }).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
 
   if (error) return <PageError message={error} />;
   if (!parts || !me) return <PageLoading label={t("載入中…")} />;
 
   const staff = isStaff(me.role);
+  const teacher = isTeacher(me.role);
   const needle = q.trim().toLowerCase();
   const filtered = parts.filter(
     (p) =>
@@ -95,7 +104,7 @@ export default function PartsPage() {
   };
   // 用管理員自訂的組別名稱；找不到才退回內建名稱
   const subteamName = (key: string) => subteams.find((s) => s.key === key)?.label ?? subteamLabel(key);
-  const canEditPart = (p: Part) => staff || (p.requested_by === me.id && p.status === "pending");
+  const canEditPart = (p: Part) => canEditRequest(me, p);
   const subteamPickerOptions = (p: Part) => {
     const known = subteams.map((s, i) => ({ value: s.key, label: s.label, color: groupColor(i) }));
     return known.some((o) => o.value === p.subteam)
@@ -402,7 +411,7 @@ export default function PartsPage() {
                       </td>
                       <td><PersonCell name={p.requested_by_name} /></td>
                       <td className="color-cell">
-                        <StatusCell value={p.status} options={partOptions} disabled={!staff} onChange={(value) => onPartStatus(p, value)} />
+                        <StatusCell value={p.status} options={partOptions} disabled={!teacher} onChange={(value) => onPartStatus(p, value)} />
                       </td>
                       <td className="tabular-nums">
                         <span className="inline-flex items-center gap-1">
@@ -413,7 +422,7 @@ export default function PartsPage() {
                       </td>
                       <td className="tabular-nums">
                         {p.actual_price != null ? (
-                          <InlineEdit type="number" min={0} value={String(p.actual_price)} display={<>${p.actual_price.toLocaleString()}</>} disabled={!staff} ariaLabel={t("實際")} inputClassName="w-24" onCommit={(v) => changeAmount(p, v)} />
+                          <InlineEdit type="number" min={0} value={String(p.actual_price)} display={<>${p.actual_price.toLocaleString()}</>} disabled={!teacher} ariaLabel={t("實際")} inputClassName="w-24" onCommit={(v) => changeAmount(p, v)} />
                         ) : (
                           <InlineEdit type="number" min={0} value={String(p.est_price * p.qty)} display={<span className="text-muted-foreground">≈ ${(p.est_price * p.qty).toLocaleString()}</span>} disabled={!canEditPart(p)} ariaLabel={t("預估")} inputClassName="w-24" onCommit={(v) => changeAmount(p, v)} />
                         )}
@@ -428,8 +437,8 @@ export default function PartsPage() {
                           actions={[
                             { label: tt("開啟詳情", "Open details"), icon: <PanelRightOpenIcon />, onSelect: () => setOpenId(p.id) },
                             { label: tt("開啟購買連結", "Open purchase link"), icon: <ExternalLinkIcon />, onSelect: () => window.open(p.link, "_blank", "noopener"), hidden: !p.link },
-                            { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(staff && p.status === "pending"), separator: true },
-                            { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(staff && p.status === "pending") },
+                            { label: t("批准"), icon: <CheckIcon />, onSelect: () => decide(p, "approved"), hidden: !(teacher && p.status === "pending"), separator: true },
+                            { label: t("駁回"), icon: <XIcon />, onSelect: () => decide(p, "rejected"), hidden: !(teacher && p.status === "pending") },
                             { label: t("複製老師審批連結"), icon: <LinkIcon />, onSelect: () => copyApproveLink(p), hidden: !(staff && p.status === "pending" && p.approve_token) },
                             { label: t("刪除"), icon: <Trash2Icon />, onSelect: () => removePart(p), destructive: true, separator: true, hidden: !canDelete },
                           ]}
@@ -456,7 +465,7 @@ export default function PartsPage() {
               </SheetHeader>
               <dl className="flex flex-col gap-4 overflow-y-auto px-5 py-4 text-sm">
                 <DetailRow label={t("狀態")}>
-                  <StatusCell value={openPart.status} options={partOptions} disabled={!staff} onChange={(value) => onPartStatus(openPart, value)} />
+                  <StatusCell value={openPart.status} options={partOptions} disabled={!teacher} onChange={(value) => onPartStatus(openPart, value)} />
                 </DetailRow>
                 <DetailRow label={tt("名稱", "Name")}>
                   <InlineEdit value={openPart.name} disabled={!canEditPart(openPart)} ariaLabel={tt("名稱", "Name")} inputClassName="w-full" onCommit={(v) => changeText(openPart, "name", v)} />
@@ -473,7 +482,7 @@ export default function PartsPage() {
                 </DetailRow>
                 <DetailRow label={tt("金額", "Amount")}>
                   {openPart.actual_price != null ? (
-                    <InlineEdit type="number" min={0} value={String(openPart.actual_price)} display={`${t("實際")} $${openPart.actual_price.toLocaleString()}`} disabled={!staff} ariaLabel={t("實際")} inputClassName="w-28" onCommit={(v) => changeAmount(openPart, v)} />
+                    <InlineEdit type="number" min={0} value={String(openPart.actual_price)} display={`${t("實際")} $${openPart.actual_price.toLocaleString()}`} disabled={!teacher} ariaLabel={t("實際")} inputClassName="w-28" onCommit={(v) => changeAmount(openPart, v)} />
                   ) : (
                     <InlineEdit type="number" min={0} value={String(openPart.est_price * openPart.qty)} display={`${t("預估")} $${(openPart.est_price * openPart.qty).toLocaleString()}`} disabled={!canEditPart(openPart)} ariaLabel={t("預估")} inputClassName="w-28" onCommit={(v) => changeAmount(openPart, v)} />
                   )}
@@ -509,8 +518,12 @@ export default function PartsPage() {
               </dl>
               {staff && openPart.status === "pending" && (
                 <div className="mt-auto flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
-                  <Button onClick={() => decide(openPart, "approved")}><CheckIcon /> {t("批准")}</Button>
-                  <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => decide(openPart, "rejected")}><XIcon /> {t("駁回")}</Button>
+                  {teacher && (
+                    <>
+                      <Button onClick={() => decide(openPart, "approved")}><CheckIcon /> {t("批准")}</Button>
+                      <Button variant="outline" className="text-destructive hover:text-destructive" onClick={() => decide(openPart, "rejected")}><XIcon /> {t("駁回")}</Button>
+                    </>
+                  )}
                   {openPart.approve_token && (
                     <Button variant="ghost" onClick={() => copyApproveLink(openPart)}><LinkIcon /> {t("複製老師審批連結")}</Button>
                   )}

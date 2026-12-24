@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isTeacher } from "@/lib/roles";
 import { hashPassword } from "@/lib/password";
 import { logAudit } from "@/lib/audit";
 
@@ -22,6 +22,13 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     password?: string;
   } | null;
   if (!body) return NextResponse.json({ error: "格式錯誤" }, { status: 400 });
+  // A password reset or role change must not give a leader a teacher session.
+  if (!isTeacher(me.role) && (body.role !== undefined || body.password !== undefined)) {
+    const [target] = await sql`SELECT role FROM users WHERE id = ${userId}`;
+    if (isTeacher(String(body.role)) || target?.role === "teacher") {
+      return NextResponse.json({ error: "只有老師可以管理老師的角色或密碼" }, { status: 403 });
+    }
+  }
   if (body.display_name !== undefined) {
     const name = String(body.display_name).trim();
     if (!name) return NextResponse.json({ error: "名稱不可空白" }, { status: 400 });
@@ -43,17 +50,20 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     if (userId === me.id) {
       return NextResponse.json({ error: "不能修改自己的角色" }, { status: 400 });
     }
-    await sql`UPDATE users SET role = ${role} WHERE id = ${userId}`;
+    const changed = await sql`UPDATE users SET role = ${role}
+      WHERE id = ${userId} AND (role <> 'teacher' OR ${isTeacher(me.role)})`;
+    if (!changed.count) return NextResponse.json({ error: "無法修改角色" }, { status: 403 });
     await logAudit(me.id, me.username, "member.role", `user:${userId}`, role);
   }
   if (body.password !== undefined) {
     if (body.password.length < 6) {
       return NextResponse.json({ error: "密碼至少 6 個字" }, { status: 400 });
     }
-    await sql`
+    const changed = await sql`
       UPDATE users SET password_hash = ${hashPassword(String(body.password))},
              password_changed_at = NULL
-      WHERE id = ${userId}`;
+      WHERE id = ${userId} AND (role <> 'teacher' OR ${isTeacher(me.role)})`;
+    if (!changed.count) return NextResponse.json({ error: "無法重設密碼" }, { status: 403 });
     await sql`DELETE FROM sessions WHERE user_id = ${userId}`;
     await logAudit(me.id, me.username, "member.password_reset", `user:${userId}`);
   }
@@ -71,7 +81,7 @@ export async function DELETE(_req: NextRequest, ctx: Ctx) {
   if (userId === me.id) {
     return NextResponse.json({ error: "不能刪除自己" }, { status: 400 });
   }
-  const info = await sql`DELETE FROM users WHERE id = ${userId}`;
+  const info = await sql`DELETE FROM users WHERE id = ${userId} AND (role <> 'teacher' OR ${isTeacher(me.role)})`;
   if (info.count === 0) {
     return NextResponse.json({ error: "成員不存在" }, { status: 404 });
   }

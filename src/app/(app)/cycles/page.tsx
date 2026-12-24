@@ -171,12 +171,10 @@ export default function CyclesPage() {
       if (!ok) return;
     }
     try {
-      const r = await api<{ status: CycleStatus }>(`/api/cycles/${c.id}`, { method: "PATCH", body: JSON.stringify({ action, note: note ?? "" }) });
+      await api<{ status: CycleStatus }>(`/api/cycles/${c.id}`, { method: "PATCH", body: JSON.stringify({ action, note: note ?? "" }) });
       const message =
         action === "approve"
-          ? r.status === "approved" || r.status === "active"
-            ? tt("已核准", "Approved")
-            : t("已核准，送老師最終審批")
+          ? tt("已核准", "Approved")
           : action === "reject"
             ? t("已駁回")
             : action === "complete"
@@ -240,7 +238,7 @@ export default function CyclesPage() {
 
   const card = (c: Cycle, extra?: ReactNode) => {
     const canManage = staff || c.proposer_id === meId;
-    const decision = c.status === "pending_leader" ? (staff ? "approve" : null) : c.status === "pending_teacher" ? (me.role === "teacher" ? "approve" : "wait") : null;
+    const decision = staff && c.status.startsWith("pending") ? "approve" : null;
     return (
       <ProjectCard
         key={c.id}
@@ -263,7 +261,7 @@ export default function CyclesPage() {
             : []),
         ]}
         onOpenTask={(task) => setModal({ mode: "edit", task })}
-        onToggleDone={toggleTaskDone}
+        onToggleDone={staff ? toggleTaskDone : undefined}
         onChanged={bgReload}
         extra={extra}
       />
@@ -312,7 +310,7 @@ export default function CyclesPage() {
                 <XIcon /> {tt("清除篩選", "Clear filters")}
               </Button>
             )}
-            <span className="ml-auto text-xs text-muted-foreground">{t("提案 → 隊長審批 → 老師審批 → 進行中；任務在專案卡片內直接新增")}</span>
+            <span className="ml-auto text-xs text-muted-foreground">{tt("提案 → 隊長或老師審批 → 進行中", "Propose → Leader or teacher approval → Active")}</span>
           </>
         }
       />
@@ -347,16 +345,14 @@ export default function CyclesPage() {
 
       <CycleTimeline cycles={visible} today={today} />
 
-      {section(tt("待審批", "Needs review"), "var(--c-orange)", staff || me.role === "teacher" ? pending : pending.filter((c) => c.proposer_id === meId || c.members.some((m) => m.id === meId)), (c) => card(c))}
+      {section(tt("待審批", "Needs review"), "var(--c-orange)", staff ? pending : pending.filter((c) => c.proposer_id === meId || c.members.some((m) => m.id === meId)), (c) => card(c))}
 
       {section(tt("可認領", "Open to claim"), "var(--c-blue)", claimableOpen, (c) =>
         card(
           c,
-          !staff && (
-            <Button size="sm" onClick={() => claim(c)}>
-              <HandIcon /> {t("認領")}
-            </Button>
-          )
+          <Button size="sm" onClick={() => claim(c)}>
+            <HandIcon /> {t("認領")}
+          </Button>
         )
       )}
 
@@ -461,12 +457,12 @@ function ProjectCard({
   onToggle: () => void;
   canComplete: boolean;
   onComplete: () => void;
-  decision: "approve" | "wait" | null;
+  decision: "approve" | null;
   onApprove: () => void;
   onReject: () => void;
   menu: MenuEntry[];
   onOpenTask: (task: Task) => void;
-  onToggleDone: (task: Task) => void;
+  onToggleDone?: (task: Task) => void;
   onChanged: () => void;
   extra?: ReactNode;
 }) {
@@ -501,7 +497,6 @@ function ProjectCard({
                 </Button>
               </>
             )}
-            {decision === "wait" && <span className="text-xs text-muted-foreground">{t("等待老師審批中")}</span>}
             {canComplete && (
               <Button
                 size="sm"
@@ -594,7 +589,7 @@ function ProjectTasks({
   today: string;
   closed: boolean;
   onOpenTask: (task: Task) => void;
-  onToggleDone: (task: Task) => void;
+  onToggleDone?: (task: Task) => void;
   onChanged: () => void;
 }) {
   const { t } = useI18n();
@@ -649,7 +644,8 @@ function ProjectTasks({
                     <span className="flex min-w-0 items-center gap-2.5">
                       <button
                         type="button"
-                        onClick={() => onToggleDone(task)}
+                        disabled={!onToggleDone}
+                        onClick={() => onToggleDone?.(task)}
                         className="flex shrink-0 rounded-full transition-transform hover:scale-110 active:scale-95"
                         aria-label={task.status === "done" ? tt("標記為未完成", "Mark incomplete") : tt("標記為完成", "Mark complete")}
                       >
@@ -780,7 +776,7 @@ function CycleForm({
             count_for_leader: staffCreating && claimable ? countForLeader : undefined,
           }),
         });
-        toast(claimable && staffCreating ? t("已發佈，等老師審批後開放認領") : t("提案已送出，等審批結果"));
+        toast(staffCreating ? tt("已核准", "Approved") : t("提案已送出，等審批結果"));
       }
       onSaved();
     } catch (error) {

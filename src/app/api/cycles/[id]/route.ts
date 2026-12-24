@@ -2,9 +2,8 @@ import { NextRequest, NextResponse, after } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
-import { notifyTeams } from "@/lib/notify";
 import { logAudit } from "@/lib/audit";
-import { pushToUsers, roleUserIds } from "@/lib/push";
+import { pushToUsers } from "@/lib/push";
 
 // after() 背景通知要等 Power Automate 冷啟動，需要更長的函數壽命
 export const maxDuration = 60;
@@ -29,7 +28,6 @@ async function load(id: number): Promise<CycleRow | undefined> {
 }
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
-  const origin = req.nextUrl.origin;
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
   const { id } = await ctx.params;
@@ -55,9 +53,6 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   }
   // ── 隊員認領開放中的專案 ──
   if (body.action === "claim") {
-    if (user.role === "teacher") {
-      return NextResponse.json({ error: "認領是給隊員的，老師不需要認領" }, { status: 403 });
-    }
     if (!cycle.claimable) {
       return NextResponse.json({ error: "這個專案不是開放認領的" }, { status: 400 });
     }
@@ -84,44 +79,14 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   }
 
   if (body.action === "approve") {
-    if (cycle.status === "pending_leader") {
-      // 老師是最終審批者，批准即「已核准」；隊長批准後升級待老師審批
-      const next = user.role === "teacher" ? "approved" : "pending_teacher";
-      await sql`
-        UPDATE cycles SET status = ${next}, decided_by = ${user.id},
-               decided_note = ${String(body.note ?? "").trim()}
-        WHERE id = ${cycle.id}`;
-      await logAudit(user.id, user.username, "cycle.approve", `cycle:${cycle.id}`, `${cycle.title} → ${next}`);
-      if (next === "pending_teacher") {
-        after(() => notifyTeams("teacher_cycle",
-          `📋 專案「${cycle.title}」待老師批准`,
-          `隊長 ${user.display_name} 已核准，進入最終審批`,
-          `${origin}/cycles`));
-        after(async () => {
-          await pushToUsers([cycle.proposer_id],
-            "✅ 你的專案已被隊長批准",
-            `「${cycle.title}」進入老師最終審批`,
-            "/cycles", user.id);
-          const teachers = await roleUserIds("teacher");
-          await pushToUsers(teachers,
-            "📋 有專案待你最終審批",
-            `「${cycle.title}」由隊長 ${user.display_name} 核准`,
-            "/cycles", user.id);
-        });
-      }
-      return NextResponse.json({ ok: true, status: next });
-    }
-    if (cycle.status === "pending_teacher") {
-      if (user.role !== "teacher") {
-        return NextResponse.json({ error: "這一關要由老師審批" }, { status: 403 });
-      }
+    if (cycle.status === "pending_leader" || cycle.status === "pending_teacher") {
       await sql`
         UPDATE cycles SET status = 'approved', decided_by = ${user.id},
                decided_note = ${String(body.note ?? "").trim()}
         WHERE id = ${cycle.id}`;
       await logAudit(user.id, user.username, "cycle.approve", `cycle:${cycle.id}`, `${cycle.title} → approved`);
       after(() => pushToUsers([cycle.proposer_id],
-        "🎉 你的專案已獲老師核准",
+        "🎉 你的專案已獲核准",
         `「${cycle.title}」將在開始日自動開始`,
         "/cycles", user.id));
       return NextResponse.json({ ok: true, status: "approved" });
@@ -130,12 +95,6 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
   }
 
   if (body.action === "reject") {
-    if (!isStaff(user.role)) {
-      return NextResponse.json({ error: "只有隊長或老師可以駁回" }, { status: 403 });
-    }
-    if (cycle.status === "pending_teacher" && user.role !== "teacher") {
-      return NextResponse.json({ error: "這一關要由老師審批" }, { status: 403 });
-    }
     if (cycle.status !== "pending_leader" && cycle.status !== "pending_teacher") {
       return NextResponse.json({ error: "這個狀態不能駁回" }, { status: 400 });
     }
@@ -186,7 +145,7 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     if (cycle.proposer_id !== user.id) {
       return NextResponse.json({ error: "只有提案人可以重新提交" }, { status: 403 });
     }
-    const next = isStaff(user.role) ? "pending_teacher" : "pending_leader";
+    const next = isStaff(user.role) ? "approved" : "pending_leader";
     await sql`UPDATE cycles SET status = ${next}, decided_note = '' WHERE id = ${cycle.id}`;
     return NextResponse.json({ ok: true, status: next });
   }

@@ -231,10 +231,9 @@ export default function TasksPage() {
     return (saved ?? addable[0])?.id ?? null;
   }, [addable, prefs.cycleId]);
 
-  const canEdit = useCallback(
-    (task: Task) => !!me && (isStaff(me.role) || isAssignedTo(task, me.id) || task.created_by === me.id),
-    [me]
-  );
+  const staff = isStaff(me?.role);
+  // All task views use this predicate. Assignment and authorship do not grant edit access.
+  const canEdit: (task: Task) => boolean = () => staff;
 
   // Keyboard shortcuts: N = new task, F = focus search, Esc = clear selection.
   useEffect(() => {
@@ -537,7 +536,6 @@ export default function TasksPage() {
   if (error) return <PageError message={error} />;
   if (!tasks || !me) return <PageLoading label={t("載入中…")} />;
 
-  const staff = isStaff(me.role);
   const openTask = tasks.find((task) => task.id === openId) ?? null;
   const narrowing = !sameFilters(filters, EMPTY_FILTERS);
   const showingDone = filters.statuses.includes("done");
@@ -841,7 +839,7 @@ export default function TasksPage() {
                       <tr>
                         <th>
                           <span className="flex items-center gap-2.5">
-                            <input
+                            {staff && (<input
                               type="checkbox"
                               className="ml-2 size-4 accent-[var(--c-blue)]"
                               checked={allChecked}
@@ -850,7 +848,7 @@ export default function TasksPage() {
                               }}
                               onChange={() => toggleSelect(ids, !allChecked)}
                               aria-label={tt("全選", "Select all")}
-                            />
+                            />)}
                             {tt("標題", "Title")}
                           </span>
                         </th>
@@ -880,14 +878,14 @@ export default function TasksPage() {
                               <span className="flex min-w-0 items-center gap-2.5">
                                 {/* Row number; becomes a checkbox on hover or when selected */}
                                 <span className="relative flex w-6 shrink-0 justify-end">
-                                  <span className={`text-xs tabular-nums text-muted-foreground group-hover/row:invisible ${checked ? "invisible" : ""}`}>{index + 1}</span>
-                                  <input
+                                  <span className={`text-xs tabular-nums text-muted-foreground ${staff ? "group-hover/row:invisible" : ""} ${checked ? "invisible" : ""}`}>{index + 1}</span>
+                                  {staff && (<input
                                     type="checkbox"
                                     className={`absolute top-1/2 right-0 size-4 -translate-y-1/2 accent-[var(--c-blue)] group-hover/row:visible focus-visible:visible ${checked ? "visible" : "invisible"}`}
                                     checked={checked}
                                     onChange={() => toggleSelect([task.id], !checked)}
                                     aria-label={task.title}
-                                  />
+                                  />)}
                                 </span>
                                 <StatusIcon status={task.status} />
                                 <button
@@ -1084,7 +1082,7 @@ export default function TasksPage() {
       )}
 
       {/* Bulk actions bar */}
-      {selected.size > 0 && (
+      {staff && selected.size > 0 && (
         <div className="fixed bottom-5 left-1/2 z-40 flex w-[calc(100%-2rem)] max-w-max -translate-x-1/2 flex-wrap items-center gap-1 rounded-[12px] border border-border bg-popover p-1.5 pl-3 text-sm shadow-xl">
           <span className="mr-1 font-medium tabular-nums">{tt(`已選 ${selected.size} 項`, `${selected.size} selected`)}</span>
           <BulkMenu label={tt("狀態", "Status")} icon={<CircleDotIcon />}>

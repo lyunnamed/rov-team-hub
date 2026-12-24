@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isTeacher } from "@/lib/roles";
 import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
-import type { Member } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
   const me = await getSessionUser();
@@ -34,6 +33,9 @@ export async function POST(req: NextRequest) {
   const role = ["leader", "teacher", "member"].includes(String(body?.role))
     ? String(body?.role)
     : "member";
+  if (isTeacher(role) && !isTeacher(me.role)) {
+    return NextResponse.json({ error: "只有老師可以建立老師帳號" }, { status: 403 });
+  }
   try {
     const [member] = await sql`
       INSERT INTO users (username, display_name, password_hash, role, subteam)

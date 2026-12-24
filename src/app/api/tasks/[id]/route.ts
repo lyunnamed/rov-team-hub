@@ -1,21 +1,18 @@
+import { isStaff } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
-import { getTaskWithItems, isTaskAssignee, parseAssigneeIds, saveAssignees } from "@/lib/db";
+import { getTaskWithItems, parseAssigneeIds, saveAssignees } from "@/lib/db";
 import { fmtDue, notifyDiscord } from "@/lib/notify";
 import { logAudit } from "@/lib/audit";
 import { logActivity } from "@/lib/activity";
-import type { Task } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
-
-function isStaffRole(role: string) {
-  return role === "leader" || role === "teacher";
-}
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
+  if (!isStaff(user.role)) return NextResponse.json({ error: "只有隊長或老師可以修改任務" }, { status: 403 });
   const { id } = await ctx.params;
   const taskId = Number(id);
   const [cur] = await sql`
@@ -27,16 +24,6 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
     assignee_id: number | null; assignee_ids?: number[] | null; created_by: number | null;
     cycle_id: number | null; completed_at: string | null; version: number;
   };
-  const allowed =
-    isStaffRole(user.role) ||
-    isTaskAssignee(current, user.id) ||
-    user.id === current.created_by;
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "只有隊長、負責人或建立者可以修改這個任務" },
-      { status: 403 }
-    );
-  }
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "格式錯誤" }, { status: 400 });
 
@@ -144,8 +131,8 @@ export async function PATCH(req: NextRequest, ctx: Ctx) {
 export async function DELETE(_req: NextRequest, ctx: Ctx) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
-  if (!isStaffRole(user.role)) {
-    return NextResponse.json({ error: "只有隊長可以刪除任務" }, { status: 403 });
+  if (!isStaff(user.role)) {
+    return NextResponse.json({ error: "只有隊長或老師可以刪除任務" }, { status: 403 });
   }
   const { id } = await ctx.params;
   const info = await sql`DELETE FROM tasks WHERE id = ${Number(id)}`;

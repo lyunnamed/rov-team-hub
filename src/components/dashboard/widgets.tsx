@@ -3,7 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { tt } from "@/lib/i18n-core";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isTeacher } from "@/lib/roles";
 import { addDaysStr, daysBetween, fmtMD, parseDate, weekdayCn } from "@/lib/date";
 import { STATUSES, cycleStatus, statusLabel } from "@/lib/ui";
 import { Label, StatusIcon } from "@/components/board/ColorCell";
@@ -298,9 +298,9 @@ export function WidgetBody({ widget, data }: { widget: WidgetConfig; data: DashD
 
     case "waiting-for-you": {
       const pendingCycles = data.cycles.filter((c) =>
-        me.role === "teacher" ? c.status === "pending_leader" || c.status === "pending_teacher" : me.role === "leader" ? c.status === "pending_leader" : false
+        isStaff(me.role) && (c.status === "pending_leader" || c.status === "pending_teacher")
       );
-      const pendingParts = isStaff(me.role) ? data.parts.filter((p) => p.status === "pending") : [];
+      const pendingParts = isTeacher(me.role) ? data.parts.filter((p) => p.status === "pending") : [];
       const n = pendingCycles.length + pendingParts.length;
       if (size === "l") {
         return n === 0 ? (

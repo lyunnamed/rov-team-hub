@@ -2,25 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
-import { isTaskAssignee } from "@/lib/db";
 
 type Ctx = { params: Promise<{ id: string }> };
-
-async function canEdit(user: { id: number; role: string }, itemId: number): Promise<boolean> {
-  const [row] = await sql`
-    SELECT t.* FROM checklist_items c
-    JOIN tasks t ON t.id = c.task_id WHERE c.id = ${itemId}`;
-  if (!row) return false;
-  const r = row as { assignee_id: number | null; assignee_ids?: number[] | null; created_by: number | null };
-  return isStaff(user.role) || isTaskAssignee(r, user.id) || user.id === r.created_by;
-}
 
 export async function PATCH(req: NextRequest, ctx: Ctx) {
   const user = await getSessionUser();
   if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
   const { id } = await ctx.params;
   const itemId = Number(id);
-  if (!(await canEdit(user, itemId))) {
+  if (!isStaff(user.role)) {
     return NextResponse.json({ error: "沒有權限" }, { status: 403 });
   }
   const body = (await req.json().catch(() => null)) as {
@@ -44,7 +34,7 @@ export async function DELETE(_req: NextRequest, ctx: Ctx) {
   if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
   const { id } = await ctx.params;
   const itemId = Number(id);
-  if (!(await canEdit(user, itemId))) {
+  if (!isStaff(user.role)) {
     return NextResponse.json({ error: "沒有權限" }, { status: 403 });
   }
   await sql`DELETE FROM checklist_items WHERE id = ${itemId}`;

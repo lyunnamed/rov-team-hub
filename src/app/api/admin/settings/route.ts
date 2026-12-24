@@ -2,7 +2,7 @@ import crypto from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getOrCreateDisplayToken, getOrCreateIcalToken, getSettingValue, getSubteams, setSetting } from "@/lib/db";
 import { getSessionUser } from "@/lib/auth";
-import { isStaff } from "@/lib/roles";
+import { isStaff, isTeacher } from "@/lib/roles";
 import { logAudit } from "@/lib/audit";
 
 async function currentSettings() {
@@ -45,6 +45,10 @@ export async function PUT(req: NextRequest) {
   }
   const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body) return NextResponse.json({ error: "格式錯誤" }, { status: 400 });
+
+  if (body.google_teacher_emails !== undefined && !isTeacher(user.role)) {
+    return NextResponse.json({ error: "只有老師可以設定老師帳號" }, { status: 403 });
+  }
 
   if (body.team_name !== undefined) {
     const name = String(body.team_name).trim();

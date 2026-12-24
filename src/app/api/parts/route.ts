@@ -1,3 +1,4 @@
+import { isStaff } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
@@ -14,7 +15,9 @@ export async function GET() {
     SELECT p.*, u.display_name AS requested_by_name
     FROM parts p LEFT JOIN users u ON u.id = p.requested_by
     ORDER BY p.created_at DESC, p.id DESC`;
-  return NextResponse.json({ parts });
+  return NextResponse.json({
+    parts: isStaff(user.role) ? parts : parts.map((part) => ({ ...part, approve_token: null })),
+  });
 }
 
 export async function POST(req: NextRequest) {

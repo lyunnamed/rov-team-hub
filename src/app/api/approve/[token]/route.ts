@@ -1,3 +1,5 @@
+import { getSessionUser } from "@/lib/auth";
+import { isTeacher } from "@/lib/roles";
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getPartByToken } from "@/lib/db";
@@ -5,8 +7,11 @@ import { logAudit } from "@/lib/audit";
 
 type Ctx = { params: Promise<{ token: string }> };
 
-/** 老師審批頁讀取零件資訊（免登入，用一次性連結 token） */
+/** 老師審批頁讀取零件資訊（須以老師帳號登入） */
 export async function GET(_req: NextRequest, ctx: Ctx) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
+  if (!isTeacher(user.role)) return NextResponse.json({ error: "只有老師可以審批" }, { status: 403 });
   const { token } = await ctx.params;
   const part = await getPartByToken(token);
   if (!part) return NextResponse.json({ error: "找不到這個審批連結" }, { status: 404 });
@@ -28,6 +33,9 @@ export async function GET(_req: NextRequest, ctx: Ctx) {
 
 /** 老師按核准 / 駁回 */
 export async function POST(req: NextRequest, ctx: Ctx) {
+  const user = await getSessionUser();
+  if (!user) return NextResponse.json({ error: "未登入" }, { status: 401 });
+  if (!isTeacher(user.role)) return NextResponse.json({ error: "只有老師可以審批" }, { status: 403 });
   const { token } = await ctx.params;
   const part = await getPartByToken(token);
   if (!part) return NextResponse.json({ error: "找不到這個審批連結" }, { status: 404 });
@@ -45,11 +53,13 @@ export async function POST(req: NextRequest, ctx: Ctx) {
   if (decision !== "approved" && decision !== "rejected") {
     return NextResponse.json({ error: "參數不正確" }, { status: 400 });
   }
-  await sql`
+  const changed = await sql`
     UPDATE parts SET status = ${decision}, decided_at = ${new Date().toISOString()},
                      decided_note = ${String(body?.note ?? "").trim()}
-    WHERE id = ${part.id}`;
+    WHERE id = ${part.id} AND status = 'pending' AND approve_token = ${token}
+      AND (approve_expires_at IS NULL OR approve_expires_at > now())`;
+  if (!changed.count) return NextResponse.json({ error: "申請已處理或連結已過期" }, { status: 409 });
 
-  await logAudit(null, "teacher-link", "part.approve", `part:${part.id}`, `${decision}${body?.note ? "；備註：" + body.note : ""}`);
+  await logAudit(user.id, user.username, "part.approve", `part:${part.id}`, `${decision}${body?.note ? "；備註：" + body.note : ""}`);
   return NextResponse.json({ ok: true });
 }

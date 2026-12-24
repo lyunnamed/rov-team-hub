@@ -102,7 +102,7 @@ export const DICT: Record<string, string> = {
   "加入": "Add",
   "參與人員": "Participants",
   "取消": "Cancel",
-  "只有隊長、負責人或建立者可以修改這個任務。": "Only the leader, assignee, or creator can edit this task.",
+  "只有隊長或老師可以修改這個任務。": "Only leaders and teachers can edit this task.",
   "合作": "Members",
   "合作成員（可多選）": "Collaborators (multi-select)",
   "名稱": "Name",
