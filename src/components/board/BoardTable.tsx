@@ -46,9 +46,9 @@ export function TableToolbar({
   right?: ReactNode;
 }) {
   return (
-    <div className="mb-4 flex flex-col gap-2.5">
+    <div className="mb-4 flex flex-col gap-2.5 max-sm:mb-3 max-sm:gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-card px-3 text-muted-foreground focus-within:border-ring sm:max-w-sm">
+        <label className="flex h-11 md:h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-card px-3 text-muted-foreground focus-within:border-ring sm:max-w-sm">
           <SearchIcon className="size-4 shrink-0" />
           <input
             value={query}
@@ -114,7 +114,7 @@ export function TitleCell({
     onOpen || href ? "hover:text-[var(--c-blue)] hover:underline hover:underline-offset-4" : ""
   }`;
   const openCls =
-    "ml-auto flex h-6 shrink-0 translate-x-1 items-center gap-1 rounded-[6px] border border-border bg-card px-1.5 text-xs text-muted-foreground opacity-0 transition-all duration-150 group-hover/row:translate-x-0 group-hover/row:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100";
+    "ml-auto hidden md:pointer-fine:flex h-6 shrink-0 translate-x-1 items-center gap-1 rounded-[6px] border border-border bg-card px-1.5 text-xs text-muted-foreground opacity-0 transition-all duration-150 group-hover/row:translate-x-0 group-hover/row:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100";
   const openText = (
     <>
       <PanelRightOpenIcon className="size-3.5" /> {openLabel ?? tt("開啟", "Open")}
@@ -124,7 +124,7 @@ export function TitleCell({
     <span className="flex min-w-0 items-center gap-2.5">
       {index != null && <span className="w-6 shrink-0 text-right text-xs tabular-nums text-muted-foreground">{index + 1}</span>}
       {icon}
-      <span className="flex min-w-0 items-baseline gap-2">
+      <span className="row-title flex min-w-0 items-baseline gap-2">
         {href ? (
           <Link href={href} className={titleCls} title={title}>{title}</Link>
         ) : onOpen ? (
@@ -160,7 +160,7 @@ export function RowActions({ label, actions }: { label: string; actions: RowActi
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex size-7 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
+        className="flex size-7 shrink-0 max-md:size-11 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
         aria-label={tt(`「${label}」的更多動作`, `More actions for "${label}"`)}
       >
         <MoreHorizontalIcon className="size-4" />
@@ -193,7 +193,7 @@ export function StatusDot({ color }: { color: string }) {
 export function DetailRow({ label, children }: { label: string; children: ReactNode }) {
   if (children == null || children === "" || children === false) return null;
   return (
-    <div className="grid grid-cols-[7rem_1fr] items-start gap-3">
+    <div className="grid grid-cols-[min(28%,7rem)_minmax(0,1fr)] items-start gap-3">
       <dt className="pt-0.5 text-muted-foreground">{label}</dt>
       <dd className="min-w-0 whitespace-pre-wrap [overflow-wrap:anywhere]">{children}</dd>
     </div>

@@ -73,9 +73,9 @@ export default function MonthCalendar({
   }, [events, tasks, monthKey]);
 
   return (
-    <section className="flex h-full flex-col rounded-lg p-5" style={{ background: "var(--b-surface)", border: "1px solid var(--b-line)" }}>
-      <div className="flex items-center justify-between">
-        <h2 className="text-[26px] leading-tight text-[var(--b-text)]">
+    <section className="flex h-full flex-col rounded-lg p-2 sm:p-5" style={{ background: "var(--b-surface)", border: "1px solid var(--b-line)" }}>
+      <div className="flex flex-wrap items-center justify-between">
+        <h2 className="text-lg sm:text-[26px] leading-tight text-[var(--b-text)]">
           {monthTitle}{" "}
           <span className="text-[var(--b-text-3)]">{base.y}</span>
         </h2>
@@ -103,7 +103,7 @@ export default function MonthCalendar({
           ? ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"]
           : ["週日", "週一", "週二", "週三", "週四", "週五", "週六"]
         ).map((w) => (
-          <div key={w} className="b-eyebrow pb-1 text-center">{w}</div>
+          <div key={w} className="b-eyebrow max-sm:tracking-normal pb-1 text-center">{w}</div>
         ))}
       </div>
 

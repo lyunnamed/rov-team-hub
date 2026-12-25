@@ -1,4 +1,6 @@
 "use client";
+
+import { useMobileLayout } from "@/lib/useMobileLayout";
 import { useI18n } from "@/lib/i18n";
 import { useSubteams } from "@/lib/subteams";
 import { isStaff } from "@/lib/roles";
@@ -26,6 +28,7 @@ import { PersonCell } from "@/components/board/PersonCell";
 import type { Me, Part, PartStatus } from "@/lib/types";
 
 export default function PartsPage() {
+  const compact = useMobileLayout();
   const { lang, t } = useI18n();
   const { subteams } = useSubteams();
   const { confirm, prompt, toast } = useDialogs();
@@ -49,29 +52,37 @@ export default function PartsPage() {
   const [subteam, setSubteam] = useState("general");
   const [busy, setBusy] = useState(false);
 
-  async function load() {
-    const [p, u] = await Promise.all([
+  function load(isActive = () => true) {
+    return Promise.all([
       api<{ parts: Part[] }>("/api/parts"),
       api<{ user: Me | null }>("/api/auth/me"),
-    ]);
-    setParts(p.parts);
-    setMe(u.user);
+    ]).then(([p, u]) => {
+      if (!isActive()) return;
+      setParts(p.parts);
+      setMe(u.user);
+    });
   }
 
   const bgReload = () => { load().catch(() => {}); };
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
-    // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
-    const params = new URLSearchParams(window.location.search);
-    if (params.get("new") === "1") {
-      setName(params.get("name") ?? "");
-      setSpec(params.get("spec") ?? "");
-      setPurpose(params.get("purpose") ?? "");
-      setLink(params.get("link") ?? "");
-      setEstPrice(params.get("est_price") ?? "");
-      setShowForm(true);
-      window.history.replaceState(null, "", window.location.pathname);
-    }
+    let active = true;
+    load(() => active).then(() => {
+      if (!active) return;
+      // 從庫存頁「申請補貨」過來：預先帶入名稱、規格與用途
+      const params = new URLSearchParams(window.location.search);
+      if (params.get("new") === "1") {
+        setName(params.get("name") ?? "");
+        setSpec(params.get("spec") ?? "");
+        setPurpose(params.get("purpose") ?? "");
+        setLink(params.get("link") ?? "");
+        setEstPrice(params.get("est_price") ?? "");
+        setShowForm(true);
+        window.history.replaceState(null, "", window.location.pathname);
+      }
+    }).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
 
   if (error) return <PageError message={error} />;
@@ -285,6 +296,7 @@ export default function PartsPage() {
   return (
     <div className="space-y-4">
       <BoardHeader
+        stackActions
         title={t("採購申請")}
         subtitle={t("需求 → 老師審批 → 下單 → 到貨，一頁追蹤")}
         action={
@@ -296,7 +308,7 @@ export default function PartsPage() {
         }
       />
 
-      <div className="mb-4 flex flex-wrap gap-6 text-sm">
+      <div className="mb-4 flex flex-wrap gap-6 text-sm max-sm:grid max-sm:grid-cols-2 max-sm:gap-x-2 max-sm:gap-y-1 max-sm:text-xs max-sm:[overflow-wrap:anywhere]">
         <span><b className="text-xl tabular-nums">{pendingCount}</b> {t("待老師審批")}</span>
         <span><b className="text-xl tabular-nums">{buying.length}</b> {t("核准後採買中")}</span>
         <span><b className="text-xl tabular-nums">{arrived.length}</b> {t("已到貨")}</span>
@@ -369,34 +381,47 @@ export default function PartsPage() {
             count={rows.length}
             defaultOpen={status.key !== "rejected"}
           >
-            <table className="board-table is-interactive table-fixed" style={{ minWidth: 1080 }}>
-              <colgroup>
-                <col />
-                <col style={{ width: 170 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 100 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 130 }} />
-                <col style={{ width: 100 }} />
-                <col style={{ width: 40 }} />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th><span className="pl-8">{tt("零件", "Part")}</span></th>
-                  <th>{tt("申請人", "Requested by")}</th>
-                  <th className="color-cell">{t("狀態")}</th>
-                  <th>{tt("數量", "Qty")}</th>
-                  <th>{tt("金額", "Amount")}</th>
-                  <th>{t("組別")}</th>
-                  <th>{tt("申請日", "Requested")}</th>
-                  <th aria-label={tt("動作", "Actions")} />
-                </tr>
-              </thead>
-              <tbody>
+            <table className={compact ? "w-full table-fixed" : "board-table is-interactive table-fixed"} style={compact ? undefined : { minWidth: 1080 }}>
+              {!compact && <>
+                <colgroup>
+                  <col />
+                  <col style={{ width: 170 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 100 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 130 }} />
+                  <col style={{ width: 100 }} />
+                  <col style={{ width: 40 }} />
+                </colgroup>
+                <thead>
+                  <tr>
+                    <th><span className="pl-8">{tt("零件", "Part")}</span></th>
+                    <th>{tt("申請人", "Requested by")}</th>
+                    <th className="color-cell">{t("狀態")}</th>
+                    <th>{tt("數量", "Qty")}</th>
+                    <th>{tt("金額", "Amount")}</th>
+                    <th>{t("組別")}</th>
+                    <th>{tt("申請日", "Requested")}</th>
+                    <th aria-label={tt("動作", "Actions")} />
+                  </tr>
+                </thead>
+              </>}
+              <tbody className={compact ? "divide-y divide-border" : undefined}>
                 {rows.map((p, index) => {
                   const canDelete = staff || (p.requested_by === me.id && p.status === "pending");
                   return (
                     <tr key={p.id} className="group/row">
+                      {compact ? (
+                        <td className="p-0">
+                          <button type="button" onClick={() => setOpenId(p.id)} className="compact-part w-full min-w-0 px-3 py-3 text-left">
+                            <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{p.name}</span>
+                            <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                              <span className="truncate">{p.requested_by_name} · {p.qty} {t(p.unit)}</span>
+                              <span className="ml-auto shrink-0 tabular-nums">{p.actual_price == null ? "≈ " : ""}${(p.actual_price ?? (p.est_price * p.qty)).toLocaleString()}</span>
+                            </span>
+                          </button>
+                        </td>
+                      ) : <>
                       <td>
                         <TitleCell index={index} title={p.name} sub={p.spec} muted={p.status === "rejected"} onOpen={() => setOpenId(p.id)} />
                       </td>
@@ -422,7 +447,8 @@ export default function PartsPage() {
                         <ColorCell kind="priority" value={p.subteam} options={subteamPickerOptions(p)} disabled={!canEditPart(p)} onChange={(value) => changeSubteam(p, value)} />
                       </td>
                       <td className="tabular-nums text-muted-foreground">{fmtMD(p.created_at.slice(0, 10))}</td>
-                      <td>
+                      </>}
+                      <td className={compact ? "w-12 pr-1" : undefined}>
                         <RowActions
                           label={p.name}
                           actions={[

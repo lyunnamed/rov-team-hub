@@ -153,12 +153,12 @@ export default function InventoryItemPage() {
         {item.locations.length === 0 ? (
           <p className="mt-3 text-4xl font-bold text-muted-foreground sm:text-5xl">{tt("還沒指定位置", "No location yet")}</p>
         ) : (
-          <ul className="mt-2 flex flex-col items-center gap-5">
+          <ul className="@container mt-2 flex flex-col items-center gap-5">
             {item.locations.map((l) => (
               <li key={l}>
                 <p
                   className={`font-mono leading-none font-black tracking-tight text-[var(--c-blue)] ${
-                    item.locations.length > 1 ? "text-[clamp(3rem,12vw,6.5rem)]" : "text-[clamp(4.5rem,20vw,11rem)]"
+                    item.locations.length > 1 ? "text-[min(12vw,21cqw,6.5rem)]" : "text-[min(20vw,24cqw,11rem)]"
                   }`}
                 >
                   {l}

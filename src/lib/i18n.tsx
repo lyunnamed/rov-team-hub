@@ -5,9 +5,9 @@ import {
   useCallback,
   useContext,
   useEffect,
-  useState,
+  useSyncExternalStore,
 } from "react";
-import { setLangProxy, type Lang } from "./i18n-core";
+import { getLangProxy, setLangProxy, type Lang } from "./i18n-core";
 import { DICT } from "./i18n-dict";
 
 type I18n = {
@@ -57,8 +57,21 @@ export function useI18n(): I18n {
   return v;
 }
 
-function persistLang(next: Lang) {
+const listeners = new Set<() => void>();
+
+function subscribeLang(notify: () => void) {
+  listeners.add(notify);
+  return () => { listeners.delete(notify); };
+}
+
+function updateLang(next: Lang) {
+  if (getLangProxy() === next) return;
   setLangProxy(next);
+  listeners.forEach(notify => notify());
+}
+
+function setLang(next: Lang) {
+  updateLang(next);
   const root = document.documentElement;
   root.lang = next === "zh" ? "zh-Hant" : "en";
   root.dataset.lang = next;
@@ -71,24 +84,12 @@ function persistLang(next: Lang) {
 }
 
 export default function I18nProvider({ children }: { children: React.ReactNode }) {
-  // SSR and the first client render stay "en" so hydration matches the boot script.
-  // A saved rov_lang / cookie is applied after mount. Nothing is written until the user changes language.
-  const [lang, setLangState] = useState<Lang>("en");
+  // Keep the first render in English and use the same language source as tt().
+  const lang = useSyncExternalStore(subscribeLang, getLangProxy, (): Lang => "en");
 
   useEffect(() => {
     applyStoredTheme();
-    const saved = readSavedLang();
-    if (saved) {
-      setLangProxy(saved);
-      if (saved !== "en") setLangState(saved);
-      return;
-    }
-    setLangProxy("en");
-  }, []);
-
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    persistLang(next);
+    updateLang(readSavedLang() ?? "en");
   }, []);
 
   const t = useCallback(

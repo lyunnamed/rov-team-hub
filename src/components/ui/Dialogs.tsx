@@ -116,7 +116,7 @@ export default function DialogProvider({
         <PromptModal opts={promptState} onClose={closePrompt} />
       )}
 
-      <div className="pointer-events-none fixed right-5 bottom-24 z-[70] flex w-80 flex-col gap-2 sm:bottom-5">
+      <div className="pointer-events-none fixed right-5 bottom-24 z-[70] flex w-80 max-w-[calc(100%-2.5rem)] flex-col gap-2 sm:bottom-5">
         {toasts.map((item) => (
           <div
             key={item.id}
@@ -194,7 +194,7 @@ function Modal({
         ref={panelRef}
         role="dialog"
         aria-modal="true"
-        className="w-full max-w-sm shadow-lg"
+        className="max-h-[90dvh] w-full max-w-sm overflow-y-auto overscroll-contain shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <CardContent>{children}</CardContent>

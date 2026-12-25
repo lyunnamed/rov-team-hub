@@ -12,6 +12,7 @@ type Hit = { key: string; label: string; hint: string; run: () => void };
 export default function CommandPalette() {
   const { t } = useI18n();
   const router = useRouter();
+  const overlayRef = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [active, setActive] = useState(0);
@@ -54,6 +55,16 @@ export default function CommandPalette() {
 
   useEffect(() => {
     if (!open) return;
+    // Safari can shrink only the visual viewport when the keyboard opens.
+    const viewport = window.visualViewport;
+    const fitOverlay = () => {
+      if (!viewport || !overlayRef.current) return;
+      overlayRef.current.style.height = viewport.height + "px";
+      overlayRef.current.style.top = viewport.offsetTop + "px";
+    };
+    fitOverlay();
+    viewport?.addEventListener("resize", fitOverlay);
+    viewport?.addEventListener("scroll", fitOverlay);
     const id = window.setTimeout(() => inputRef.current?.focus(), 0);
     let cancelled = false;
     Promise.all([
@@ -73,6 +84,8 @@ export default function CommandPalette() {
       })
       .catch(() => {});
     return () => {
+      viewport?.removeEventListener("resize", fitOverlay);
+      viewport?.removeEventListener("scroll", fitOverlay);
       cancelled = true;
       window.clearTimeout(id);
     };
@@ -89,6 +102,8 @@ export default function CommandPalette() {
     router.push(`/tasks?task=${task.id}`);
     window.dispatchEvent(new Event("rov-open-task"));
   }
+
+  if (!open) return null;
 
   const hits = (() => {
     const needle = q.trim().toLowerCase();
@@ -138,22 +153,21 @@ export default function CommandPalette() {
     return all.filter((hit) => hit.label.toLowerCase().includes(needle)).slice(0, 12);
   })();
 
-  if (!open) return null;
-
   return (
     <div
-      className="fixed inset-0 z-[80] flex items-start justify-center bg-black/50 p-4 pt-[12vh]"
+      ref={overlayRef}
+      className="fixed inset-0 z-[80] flex items-start justify-center bg-black/50 p-4 pt-[max(6dvh,env(safe-area-inset-top))]"
       onClick={() => setOpen(false)}
     >
       <div
         role="dialog"
         aria-label={t("搜尋或跳轉")}
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-xl"
+        className="flex max-h-full w-full max-w-lg flex-col overflow-hidden rounded-xl border border-hairline bg-surface-1 shadow-xl"
         onClick={(e) => e.stopPropagation()}
       >
         <input
           ref={inputRef}
-          className="w-full border-b border-hairline bg-transparent px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-tertiary"
+          className="w-full shrink-0 border-b border-hairline bg-transparent px-4 py-3 text-sm text-ink outline-none placeholder:text-ink-tertiary"
           placeholder={t("搜尋任務、庫存、零件、設備、專案")}
           value={q}
           onChange={(e) => {
@@ -173,7 +187,7 @@ export default function CommandPalette() {
             if (e.key === "Enter" && hits[active]) hits[active].run();
           }}
         />
-        <ul className="max-h-80 overflow-y-auto py-1">
+        <ul className="min-h-0 max-h-[min(20rem,65dvh)] overflow-y-auto overscroll-contain py-1">
           {hits.length === 0 && (
             <li className="px-4 py-6 text-center text-sm text-ink-tertiary">{t("沒有符合的結果")}</li>
           )}
@@ -193,7 +207,7 @@ export default function CommandPalette() {
             </li>
           ))}
         </ul>
-        <p className="border-t border-hairline px-4 py-2 text-xs text-ink-tertiary">
+        <p className="hidden shrink-0 pointer-fine:block border-t border-hairline px-4 py-2 text-xs text-ink-tertiary">
           {t("Esc 關閉")} · ⌘K
         </p>
       </div>

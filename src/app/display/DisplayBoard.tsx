@@ -112,19 +112,15 @@ function FlipDigit({ char }: { char: string }) {
   const [shown, setShown] = useState(char);
   const [leaving, setLeaving] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (char !== shown) {
-      setLeaving(shown);
-      setShown(char);
-      const t = setTimeout(() => setLeaving(null), 300);
-      return () => clearTimeout(t);
-    }
-  }, [char, shown]);
+  if (char !== shown) {
+    setLeaving(shown);
+    setShown(char);
+  }
 
   return (
     <span className="digit-box">
       {leaving !== null && (
-        <span key={`l${leaving}`} className="digit-leave">
+        <span key={`l${leaving}`} aria-hidden="true" className="digit-leave" onAnimationEnd={() => setLeaving(null)}>
           {leaving}
         </span>
       )}
@@ -143,19 +139,54 @@ function FlipClock({ text }: { text: string }) {
         ch === ":" ? (
           <span key={`c${i}`} className="clock-colon">:</span>
         ) : (
-          <FlipDigit key={`${i}-${ch}`} char={ch} />
+          <FlipDigit key={i} char={ch} />
         )
       )}
     </span>
   );
 }
 
-const EV_COLOR: Record<string, string> = {
-  meeting: "var(--b-accent)",
-  watertest: "var(--b-green)",
-  competition: "var(--b-red)",
-  other: "var(--b-violet)",
-};
+// Only the clock needs to render every second.
+function BoardClock() {
+  const [now, setNow] = useState<Date | null>(null);
+
+  // 時鐘每秒
+  useEffect(() => {
+    const tick = () => setNow(new Date());
+    const frame = requestAnimationFrame(tick);
+    const id = setInterval(tick, 1000);
+    return () => {
+      cancelAnimationFrame(frame);
+      clearInterval(id);
+    };
+  }, []);
+
+  const longDate = now
+    ? now.toLocaleDateString("en-GB", {
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Hong_Kong",
+      })
+    : "";
+  const hh = now ? String(now.getHours()).padStart(2, "0") : "--";
+  const mm = now ? String(now.getMinutes()).padStart(2, "0") : "--";
+  const ss = now ? String(now.getSeconds()).padStart(2, "0") : "--";
+
+  return (
+    <div className="shrink-0 leading-none md:text-right">
+      <div className="whitespace-nowrap text-[44px] md:text-[64px] text-[var(--b-text)]">
+        <FlipClock text={`${hh}:${mm}`} />
+        <span className="text-[28px] italic text-[var(--b-text-3)]">
+          :<FlipDigit char={ss[0]} />
+          {ss[1] ? <FlipDigit char={ss[1]} /> : null}
+        </span>
+      </div>
+      <div className="mt-1 text-[15px] text-[var(--b-text-2)]">{longDate}</div>
+    </div>
+  );
+}
 
 export default function DisplayBoard({
   token,
@@ -167,22 +198,13 @@ export default function DisplayBoard({
   const [data, setData] = useState(initial);
   const [mode, setMode] = useState<"dark" | "light">("dark");
   const [sortBy, setSortBy] = useState<"due" | "progress">("due");
-  const [now, setNow] = useState<Date | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("rov_theme");
-      if (saved === "light" || saved === "dark") setMode(saved);
-    } catch {
-      /* keep the dark default */
-    }
-  }, []);
-
-  // 時鐘每秒
-  useEffect(() => {
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
+    // The theme boot script has already read the saved preference.
+    const frame = requestAnimationFrame(() => {
+      if (document.documentElement.dataset.theme === "light") setMode("light");
+    });
+    return () => cancelAnimationFrame(frame);
   }, []);
 
   // 資料每 60 秒（fetch 純 DOM 更新，永不整頁刷新）
@@ -209,33 +231,12 @@ export default function DisplayBoard({
   }, [token]);
 
   const today = data.today;
-  const longDate = now
-    ? now.toLocaleDateString("en-GB", {
-        weekday: "long",
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-        timeZone: "Asia/Hong_Kong",
-      })
-    : "";
-  const hh = now ? String(now.getHours()).padStart(2, "0") : "--";
-  const mm = now ? String(now.getMinutes()).padStart(2, "0") : "--";
-  const ss = now ? String(now.getSeconds()).padStart(2, "0") : "--";
-
-  const active = data.cycles.filter((c) => c.status === "active");
-
   const taskCards = useMemo(() => {
-    const cards = [...active];
+    const cards = data.cycles.filter((c) => c.status === "active");
     if (sortBy === "due") cards.sort((a, b) => a.end_date.localeCompare(b.end_date));
     else cards.sort((a, b) => (b.total ? b.done / b.total : 0) - (a.total ? a.done / a.total : 0));
     return cards;
-  }, [active, sortBy]);
-
-  const membersInvolved = new Set<string>();
-  for (const c of active) for (const m of c.members) membersInvolved.add(m);
-
-  const dueIn7 = data.tasksDue.filter((t) => t.due_date >= today && daysBetween(today, t.due_date) <= 7);
-  const dueToday = dueIn7.filter((t) => t.due_date === today);
+  }, [data.cycles, sortBy]);
 
   const nextWater = data.events
     .filter((e) => e.type === "watertest" && e.date >= today)
@@ -254,9 +255,9 @@ export default function DisplayBoard({
   const compDays = compDate ? daysBetween(today, compDate) : null;
 
   return (
-    <div data-mode={mode} className="board-root min-h-screen transition-colors duration-300 min-[1100px]:flex min-[1100px]:h-screen min-[1100px]:flex-col min-[1100px]:overflow-hidden" style={{ padding: "24px 28px" }}>
+    <div data-mode={mode} className="board-root min-h-screen px-4 py-5 sm:px-7 sm:py-6 transition-colors duration-300 min-[1100px]:flex min-[1100px]:h-screen min-[1100px]:flex-col min-[1100px]:overflow-hidden">
       {/* Header：時間靠最左，隊名居次 */}
-      <header className="flex shrink-0 items-end justify-between gap-x-6 gap-y-4">
+      <header className="flex shrink-0 flex-col items-start justify-between md:flex-row md:items-end gap-x-6 gap-y-4">
         <div>
           <div className="flex items-center gap-3">
             <span className="b-eyebrow">ROV Mission Control</span>
@@ -265,28 +266,19 @@ export default function DisplayBoard({
               <span className="text-[13px] italic text-[var(--b-green)]">LIVE</span>
             </span>
           </div>
-          <h1 className="mt-1 text-[60px] leading-tight text-[var(--b-text)]">
+          <h1 className="mt-1 text-3xl [overflow-wrap:anywhere] md:text-[60px] leading-tight text-[var(--b-text)]">
             {data.teamName}
             <span className="italic text-[var(--b-text-3)]"> Overview</span>
           </h1>
         </div>
-        <div className="text-right leading-none">
-          <div className="text-[64px] text-[var(--b-text)]">
-            <FlipClock text={`${hh}:${mm}`} />
-            <span className="text-[28px] italic text-[var(--b-text-3)]">
-              :<FlipDigit char={ss[0]} />
-              {ss[1] ? <FlipDigit char={ss[1]} /> : null}
-            </span>
-          </div>
-          <div className="mt-1 text-[15px] text-[var(--b-text-2)]">{longDate}</div>
-        </div>
+        <BoardClock />
       </header>
 
       {/* 主體：左＝兩張濃縮卡＋滿版月曆；右＝Active tasks 頂到上方 */}
       <div className="mt-6 grid min-h-0 flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:overflow-hidden">
         {/* 左欄 */}
         <div className="flex min-h-0 flex-col gap-4 lg:overflow-hidden">
-          <div className="grid shrink-0 grid-cols-2 gap-4">
+          <div className="grid shrink-0 grid-cols-1 gap-4 min-[420px]:grid-cols-2">
             <div className="b-card p-4">
               <span className="b-eyebrow">Days to competition</span>
               <div className="mt-1 text-[42px] leading-none tabular-nums text-[var(--b-text)]">
@@ -328,8 +320,8 @@ export default function DisplayBoard({
         </div>
 
         {/* 右欄：Active tasks 佔滿 */}
-        <section className="b-card flex min-h-0 flex-col p-5">
-          <div className="flex items-center justify-between gap-3">
+        <section className="b-card flex min-h-0 min-w-0 flex-col p-3 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <h2 className="text-[26px] leading-tight text-[var(--b-text)]">Active tasks</h2>
             <div className="b-seg">
               <button aria-pressed={sortBy === "due"} onClick={() => setSortBy("due")}>
@@ -345,7 +337,7 @@ export default function DisplayBoard({
             {taskCards.length === 0 && (
               <p className="py-10 text-center text-[15.5px] text-[var(--b-text-3)]">No active tasks</p>
             )}
-            <table className="board-table">
+            <table className="board-table display-tasks">
               <thead>
                 <tr>
                   <th>Task</th>

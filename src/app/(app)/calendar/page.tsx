@@ -1,5 +1,7 @@
 "use client";
 
+import { useMobileLayout, useMouseDrag } from "@/lib/useMobileLayout";
+
 import { useCallback, useEffect, useMemo, useState, type MouseEvent as ReactMouseEvent } from "react";
 import {
   CalendarDaysIcon,
@@ -78,6 +80,8 @@ function locale(lang: string) {
 }
 
 export default function CalendarPage() {
+  const compact = useMobileLayout();
+  const mouseDrag = useMouseDrag();
   const { t, lang } = useI18n();
   const { subteams } = useSubteams();
   const { confirm, toast } = useDialogs();
@@ -352,19 +356,19 @@ export default function CalendarPage() {
       <ContextMenu menu={menu} onClose={() => setMenu(null)} />
 
       {/* Header */}
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="board-title">{t("行事曆")}</h1>
-        <div className="flex items-center gap-1 rounded-[6px] border border-border bg-card p-0.5">
+      <div className="flex flex-wrap items-center gap-3 max-sm:gap-2">
+        <h1 className="board-title max-sm:w-full">{t("行事曆")}</h1>
+        <div className="flex items-center gap-1 rounded-[6px] border border-border bg-card p-0.5 max-sm:min-w-0 max-sm:flex-1 max-sm:justify-between">
           <Button variant="ghost" size="icon-sm" onClick={() => goMonth(-1)} aria-label={tt("上個月", "Previous month")}>
             <ChevronLeftIcon />
           </Button>
-          <span className="min-w-40 text-center text-[15px] font-semibold capitalize tabular-nums">{monthLabel}</span>
+          <span className="min-w-40 text-center text-[15px] max-sm:min-w-0 max-sm:text-sm font-semibold capitalize tabular-nums">{monthLabel}</span>
           <Button variant="ghost" size="icon-sm" onClick={() => goMonth(1)} aria-label={tt("下個月", "Next month")}>
             <ChevronRightIcon />
           </Button>
         </div>
         <Button variant="outline" size="sm" onClick={goToday}>{t("今天")}</Button>
-        <div className="ml-auto flex items-center gap-2">
+        <div className="ml-auto flex items-center gap-2 max-sm:w-full max-sm:[&>button]:flex-1">
           <SubscribeButton />
           {staff && (
             <Button onClick={() => openNew(sel)}>
@@ -384,7 +388,7 @@ export default function CalendarPage() {
         <span className="inline-flex items-center gap-1.5">
           <StatusIcon status="todo" size={14} /> {t("任務截止")}
         </span>
-        <span className="ml-auto hidden items-center gap-1.5 md:inline-flex">
+        <span className="ml-auto hidden items-center gap-1.5 md:pointer-fine:inline-flex">
           <MousePointerClickIcon className="size-3.5" />
           {staff
             ? tt("右鍵點日期可新增活動；右鍵點活動或任務查看更多", "Right-click a day to add an event, or an event or task for more")
@@ -397,7 +401,7 @@ export default function CalendarPage() {
         <div className="min-w-0 overflow-hidden rounded-[6px] border border-border bg-card">
           <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-border bg-muted/50">
             {weekdayNames.map((name, i) => (
-              <div key={name} className={`truncate px-1.5 py-2 text-xs sm:px-3 font-semibold tracking-wide uppercase ${i === 0 || i === 6 ? "text-muted-foreground/80" : "text-muted-foreground"}`}>
+              <div key={name} className={`truncate py-2 text-center text-xs sm:px-3 font-semibold sm:tracking-wide uppercase ${i === 0 || i === 6 ? "text-muted-foreground/80" : "text-muted-foreground"}`}>
                 {name}
               </div>
             ))}
@@ -410,6 +414,21 @@ export default function CalendarPage() {
               const isToday = cell === today;
               const selected = cell === sel;
               const items = [...(data?.events ?? []).map((event) => ({ kind: "event" as const, event })), ...(data?.tasks ?? []).map((task) => ({ kind: "task" as const, task }))];
+              if (compact) {
+                const colors = new Set(data?.events.map(event => eventType(event.type).color));
+                if (data?.tasks.length) colors.add("var(--c-green)");
+                return (
+                  <button key={cell} type="button" role="gridcell" aria-selected={selected}
+                    aria-label={longDate(cell) + " · " + items.length}
+                    onClick={() => setSel(cell)}
+                    className={`flex min-h-12 flex-col items-center justify-center gap-1 border-r border-b border-border text-sm tabular-nums [&:nth-child(7n)]:border-r-0 ${selected ? "bg-primary-soft font-semibold" : ""} ${inMonth ? "" : "text-muted-foreground"}`}>
+                    <span className={`grid size-7 place-items-center rounded-full ${isToday ? "bg-[var(--c-blue)] text-white" : ""}`}>{day}</span>
+                    <span className="flex h-1.5 gap-0.5">
+                      {[...colors].slice(0, 4).map(color => <span key={color} className="size-1.5 rounded-full" style={{ background: color }} />)}
+                    </span>
+                  </button>
+                );
+              }
               const shown = items.slice(0, 3);
               const weekend = index % 7 === 0 || index % 7 === 6;
               return (
@@ -420,7 +439,7 @@ export default function CalendarPage() {
                   aria-selected={selected}
                   aria-label={longDate(cell)}
                   onClick={() => setSel(cell)}
-                  onDoubleClick={() => staff && openNew(cell)}
+                  onDoubleClick={() => staff && mouseDrag && openNew(cell)}
                   onContextMenu={(event) => dayMenu(event, cell)}
                   onDragOver={(event) => {
                     if (!staff || !event.dataTransfer.types.includes("application/x-rov-event")) return;
@@ -478,13 +497,13 @@ export default function CalendarPage() {
                             openEvent(item.event);
                           }}
                           onContextMenu={(mouse) => eventMenu(mouse, item.event)}
-                          draggable={staff}
+                          draggable={staff && mouseDrag}
                           onDragStart={(drag) => {
                             drag.dataTransfer.setData("application/x-rov-event", String(item.event.id));
                             drag.dataTransfer.effectAllowed = "move";
                           }}
                           onDragEnd={() => setDropDay(null)}
-                          title={staff ? `${item.event.title}\n${tt("拖到其他日期即可移動", "Drag to another day to move")}` : item.event.title}
+                          title={staff && mouseDrag ? `${item.event.title}\n${tt("拖到其他日期即可移動", "Drag to another day to move")}` : item.event.title}
                           className={`flex min-w-0 items-center gap-1.5 rounded-[4px] border-l-[3px] px-1.5 py-[3px] text-left text-[13px] leading-tight transition-[filter,transform] duration-150 hover:brightness-125 active:scale-[0.98] ${
                             flash === item.event.id ? "animate-pulse ring-2 ring-[var(--c-blue)]" : ""
                           }`}
@@ -552,7 +571,7 @@ export default function CalendarPage() {
               {selData.events.length === 0 && selData.tasks.length === 0 && (
                 <div className="flex flex-col items-center gap-2 px-4 py-8 text-center text-sm text-muted-foreground">
                   <CalendarDaysIcon className="size-6 opacity-60" />
-                  {staff ? tt("右鍵或雙擊日曆上的日期即可新增活動", "Right-click or double-click a day on the calendar to add an event") : tt("這天沒有活動", "No events on this day")}
+                  {staff && compact ? tt("選擇日期後按新增活動。", "Select a date, then tap New event.") : staff ? tt("右鍵或雙擊日曆上的日期即可新增活動", "Right-click or double-click a day on the calendar to add an event") : tt("這天沒有活動", "No events on this day")}
                 </div>
               )}
 

@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
-import type { DiveLog } from "@/lib/types";
 
 export async function GET() {
   const user = await getSessionUser();

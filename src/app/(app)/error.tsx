@@ -35,12 +35,14 @@ export default function AppError({
         >
           重試 / Retry
         </button>
-        <button
-          onClick={() => (window.location.href = "/")}
-          className="rounded-lg border border-hairline-strong px-4 py-2 text-sm text-ink-muted transition hover:border-hairline-strong"
-        >
-          回首頁 / Home
-        </button>
+        <form action="/" method="get">
+          <button
+            type="submit"
+            className="rounded-lg border border-hairline-strong px-4 py-2 text-sm text-ink-muted transition hover:border-hairline-strong"
+          >
+            回首頁 / Home
+          </button>
+        </form>
       </div>
     </div>
   );

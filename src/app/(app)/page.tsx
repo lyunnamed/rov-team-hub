@@ -1,5 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
+import { useMouseDrag } from "@/lib/useMobileLayout";
+
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckIcon, LayoutTemplateIcon, PencilIcon, PlusIcon, RotateCcwIcon } from "lucide-react";
 import { api } from "@/lib/api-client";
@@ -27,6 +30,8 @@ import {
 import type { Cycle, Me, Part, Settings, Task, TeamEvent } from "@/lib/types";
 
 export default function DashboardPage() {
+  const router = useRouter();
+  const mouseDrag = useMouseDrag();
   const { t } = useI18n();
   const { subteams } = useSubteams();
   const { confirm, toast } = useDialogs();
@@ -58,7 +63,7 @@ export default function DashboardPage() {
         api<{ layout: DashboardLayout | null }>("/api/dashboard").catch(() => ({ layout: null })),
       ]);
       if (!u.user) {
-        window.location.href = "/login";
+        router.replace("/login");
         return;
       }
       setMe(u.user);
@@ -69,7 +74,7 @@ export default function DashboardPage() {
       setParts(partRes.parts);
       setSaved(dash.layout);
     })().catch((err: Error) => setError(err.message));
-  }, []);
+  }, [router]);
 
   const editing = draft != null;
   const fallback = useMemo(() => buildTemplate("overview", subteams), [subteams]);
@@ -189,6 +194,7 @@ export default function DashboardPage() {
   return (
     <div className="flex w-full flex-col">
       <BoardHeader
+        stackActions
         title={t("總覽")}
         subtitle={settings.team_name}
         action={
@@ -227,10 +233,10 @@ export default function DashboardPage() {
         <div className="@container min-w-0 flex-1">
           {editing && (
             <p className="mb-3 text-sm text-muted-foreground">
-              {tt(
+              {mouseDrag ? tt(
                 "拖曳元件可調整順序；點齒輪可改大小與篩選；點左上角的 − 移除。",
                 "Drag widgets to reorder, use the gear to change size and filters, and the − in the corner to remove."
-              )}
+              ) : tt("點齒輪調整順序、大小或篩選，點 − 移除。", "Use the gear to move, resize or filter a widget. Tap − to remove it.")}
             </p>
           )}
           {layout.widgets.length === 0 ? (
@@ -248,7 +254,7 @@ export default function DashboardPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-2 gap-3 [grid-auto-flow:dense] [grid-auto-rows:168px] @3xl:grid-cols-12">
+            <div className={`grid grid-cols-2 gap-3 [grid-auto-flow:dense] @3xl:grid-cols-12 ${editing ? "auto-rows-[168px]" : "auto-rows-[152px] sm:auto-rows-[168px]"}`}>
               {layout.widgets.map((w, i) => {
                 const def = widgetDef(w.type);
                 if (!def) return null;
@@ -268,15 +274,14 @@ export default function DashboardPage() {
                     onChange={(next) => update((ws) => ws.map((x) => (x.id === w.id ? next : x)))}
                     onMove={(delta) => move(w.id, delta)}
                     dragProps={{
-                      draggable: true,
+                      draggable: mouseDrag,
                       onDragStart: (e) => {
                         e.dataTransfer.effectAllowed = "move";
                         e.dataTransfer.setData("text/plain", w.id);
                         setDragId(w.id);
                       },
-                      onDragEnter: () => dropOn(w.id),
                       onDragOver: (e) => e.preventDefault(),
-                      onDrop: (e) => e.preventDefault(),
+                      onDrop: (e) => { e.preventDefault(); dropOn(w.id); setDragId(null); },
                       onDragEnd: () => setDragId(null),
                     }}
                   >

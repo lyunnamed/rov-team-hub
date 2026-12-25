@@ -50,6 +50,7 @@ export default function InventoryManagePage() {
   return (
     <div className="space-y-4">
       <BoardHeader
+        stackActions
         title={tt("新增 / 放置物品", "Add & place items")}
         subtitle={tt("新增物品，或設定現有物品放在哪裡", "Add new items or set where existing ones are stored")}
         action={

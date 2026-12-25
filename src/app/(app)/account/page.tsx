@@ -1,6 +1,6 @@
 "use client";
 import { useI18n } from "@/lib/i18n";
-import { isStaff, roleLabelCn } from "@/lib/roles";
+import { roleLabelCn } from "@/lib/roles";
 
 
 import { useEffect, useState } from "react";
@@ -66,7 +66,7 @@ export default function AccountPage() {
   }
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
+    <div className="mx-auto max-w-md space-y-6 max-sm:space-y-4">
       <h1 className="board-title">{t("帳號")}</h1>
       {forceChange && (
         <div className="rounded-xl border border-amber-200 bg-amber-500/10 px-4 py-3 text-sm text-amber-600">

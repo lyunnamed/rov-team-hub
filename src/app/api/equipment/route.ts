@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
-import type { Equipment } from "@/lib/types";
 
 export async function GET() {
   const user = await getSessionUser();

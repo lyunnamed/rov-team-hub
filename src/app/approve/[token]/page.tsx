@@ -17,7 +17,7 @@ export default async function ApprovePage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-background px-4 py-10">
-      <div className="w-full max-w-md">
+      <div className="min-w-0 w-full max-w-md [overflow-wrap:anywhere]">
         <div className="mb-6 flex flex-col items-center gap-2">
           <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-primary text-xs font-black text-white">
             ROV

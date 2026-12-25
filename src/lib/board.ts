@@ -30,8 +30,6 @@ export async function getBoardData(): Promise<BoardData> {
     UPDATE cycles SET status = 'active'
     WHERE status = 'approved' AND start_date <= ((now() AT TIME ZONE 'Asia/Hong_Kong')::date)::text`;
 
-  const plus14 = new Date(Date.parse(today + "T00:00:00+08:00") + 14 * 86400000)
-    .toLocaleDateString("en-CA", { timeZone: "Asia/Hong_Kong" });
   const calFrom = new Date(Date.parse(today + "T00:00:00+08:00") - 100 * 86400000)
     .toLocaleDateString("en-CA", { timeZone: "Asia/Hong_Kong" });
   const calTo = new Date(Date.parse(today + "T00:00:00+08:00") + 200 * 86400000)

@@ -92,16 +92,16 @@ export function WidgetFrame({
           editing ? "cursor-grab border-border shadow-sm active:cursor-grabbing" : "border-border"
         }`}
       >
-        <header className="flex min-w-0 items-center gap-2 px-3.5 pt-3 pb-1.5">
-          <h2 className="truncate text-[13px] font-semibold text-foreground" title={title}>{title}</h2>
+        <header className="flex min-w-0 items-center gap-2 px-3.5 pt-3 pb-1.5 max-md:gap-1 max-sm:min-h-[50px] max-sm:px-3">
+          <h2 className="min-w-0 text-[13px] font-semibold text-foreground max-md:line-clamp-2 max-md:leading-4 md:truncate" title={title}>{title}</h2>
           {chips.map((c) => (
-            <span key={c} className="shrink-0 rounded-full bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground">{c}</span>
+            <span key={c} className="max-w-[45%] truncate rounded-full bg-muted px-1.5 text-[11px] leading-[18px] text-muted-foreground">{c}</span>
           ))}
           {editing && (
             <WidgetSettingsButton widget={widget} subteams={subteams} index={index} count={count} onChange={onChange} onMove={onMove} />
           )}
         </header>
-        <div className={`relative min-h-0 flex-1 px-3.5 pb-3 ${widget.size === "s" ? "" : "overflow-auto"}`}>
+        <div className={`relative min-h-0 flex-1 px-3.5 pb-3 max-sm:px-3 ${widget.size === "s" ? "" : "overflow-auto"}`}>
           {children}
           {/* While editing, block clicks on links inside so the widget can be dragged. */}
           {editing && <div className="absolute inset-0" aria-hidden />}

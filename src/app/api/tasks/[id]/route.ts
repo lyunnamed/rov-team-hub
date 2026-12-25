@@ -5,7 +5,6 @@ import { getTaskWithItems, isTaskAssignee, parseAssigneeIds, saveAssignees } fro
 import { fmtDue, notifyDiscord } from "@/lib/notify";
 import { logAudit } from "@/lib/audit";
 import { logActivity } from "@/lib/activity";
-import type { Task } from "@/lib/types";
 
 type Ctx = { params: Promise<{ id: string }> };
 

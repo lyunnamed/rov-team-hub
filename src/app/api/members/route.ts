@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
-import type { Member } from "@/lib/types";
 
 /** 所有登入者可讀（看板的負責人下拉選單需要） */
 export async function GET() {

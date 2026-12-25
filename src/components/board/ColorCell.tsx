@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { CheckIcon } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
@@ -34,45 +34,11 @@ export function StatusIcon({ status, size = 16, className = "" }: { status: stri
   );
 }
 
-/**
- * Shrinks an element's font size (down to `min` px) until its text fits its box, and grows it back
- * when there is room again. Keeps short labels readable on narrow screens instead of spilling over.
- */
-export function useFitText<T extends HTMLElement>(min = 9) {
-  const ref = useRef<T>(null);
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let frame = 0;
-    const fit = () => {
-      el.style.fontSize = "";
-      let size = parseFloat(getComputedStyle(el).fontSize);
-      while (el.scrollWidth > el.clientWidth + 0.5 && size > min) {
-        size -= 0.5;
-        el.style.fontSize = `${size}px`;
-      }
-    };
-    fit();
-    const observer = new ResizeObserver(() => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(fit);
-    });
-    observer.observe(el);
-    if (el.parentElement) observer.observe(el.parentElement);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-    };
-  }, [min]);
-  return ref;
-}
-
-/** Outlined, tinted pill coloured by `color`. Its text shrinks to fit when space is tight. */
+/** Outlined, tinted pill coloured by `color`. CSS handles constrained widths without measuring each label. */
 export function Label({ color, children, className = "" }: { color: string; children: React.ReactNode; className?: string }) {
-  const ref = useFitText<HTMLSpanElement>();
   return (
-    <span ref={ref} className={`gh-label ${className}`} style={{ "--label": color } as CSSProperties}>
-      {children}
+    <span className={`gh-label ${className}`} style={{ "--label": color } as CSSProperties}>
+      <span className="truncate">{children}</span>
     </span>
   );
 }

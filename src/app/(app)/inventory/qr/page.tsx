@@ -83,7 +83,7 @@ export default function InventoryQrPage() {
               {tt("選物品 → 列印 → 貼在盒子或抽屜上。掃描後會打開物品頁，可看位置並回報庫存。", "Pick items, print, stick the labels on bins or drawers. Scanning opens the item page with its location and stock buttons.")}
             </p>
           </div>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          <div className="ml-auto flex flex-wrap items-center gap-2 max-sm:w-full max-sm:justify-between">
             <div className="inline-flex rounded-[4px] border border-border p-0.5" role="group" aria-label={tt("標籤大小", "Label size")}>
               {(["small", "large"] as Size[]).map((s) => (
                 <button key={s} type="button" aria-pressed={size === s} onClick={() => setSize(s)}
@@ -103,7 +103,7 @@ export default function InventoryQrPage() {
             <input
               id="qr-search"
               type="search"
-              className="h-9 min-w-0 flex-1 rounded-full border border-border bg-background px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="h-9 min-w-0 flex-1 max-sm:h-11 rounded-full border border-border bg-background px-4 text-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
               placeholder={tt("篩選物品…", "Filter items…")}
               value={q}
               onChange={(e) => setQ(e.target.value)}
@@ -126,13 +126,13 @@ export default function InventoryQrPage() {
           {items.length === 0 ? (
             <PageEmpty>{tt("先到庫存頁新增物品", "Add items on the Inventory page first")}</PageEmpty>
           ) : (
-            <ul className="grid max-h-72 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid max-h-72 grid-cols-1 gap-1 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
               {listed.map((i) => (
                 <li key={i.id}>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-sm hover:bg-muted">
+                  <label className="flex min-h-11 cursor-pointer items-center gap-2 rounded-[4px] px-2 py-1.5 text-sm hover:bg-muted">
                     <input type="checkbox" checked={selected.has(i.id)} onChange={() => toggle(i.id)} />
-                    <span className="truncate">{i.name}</span>
-                    {i.locations[0] && <span className="ml-auto shrink-0 font-mono text-xs text-muted-foreground">{i.locations.join(", ")}</span>}
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{i.name}</span>
+                    {i.locations[0] && <span className="ml-auto max-w-[40%] shrink-0 [overflow-wrap:anywhere] font-mono text-xs text-muted-foreground">{i.locations.join(", ")}</span>}
                   </label>
                 </li>
               ))}
@@ -142,7 +142,7 @@ export default function InventoryQrPage() {
       </div>
 
       {chosen.length > 0 && (
-        <div className={`qr-sheet grid gap-3 ${size === "small" ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"}`}>
+        <div className={`qr-sheet grid gap-3 ${size === "small" ? "grid-cols-1 min-[480px]:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 print:grid-cols-2" : "grid-cols-1 sm:grid-cols-2"}`}>
           {chosen.map((i) => (
             <div key={i.id} className={`qr-label flex items-center gap-3 rounded-[6px] border border-dashed border-border bg-card ${size === "small" ? "p-2.5" : "p-4"}`}>
               <div
@@ -151,7 +151,7 @@ export default function InventoryQrPage() {
                 role="img"
                 dangerouslySetInnerHTML={{ __html: svgs[i.id] ?? "" }}
               />
-              <div className="min-w-0">
+              <div className="min-w-0 [overflow-wrap:anywhere]">
                 <p className={`font-semibold leading-tight ${size === "small" ? "text-sm" : "text-lg"}`}>{i.name}</p>
                 {i.spec && <p className="text-xs text-muted-foreground">{i.spec}</p>}
                 {i.locations.length > 0 && <p className={`mt-1 font-mono font-bold ${size === "small" ? "text-sm" : "text-xl"}`}>{i.locations.join(" · ")}</p>}

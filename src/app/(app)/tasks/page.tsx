@@ -1,5 +1,7 @@
 "use client";
 
+import { useMobileLayout, useMouseDrag } from "@/lib/useMobileLayout";
+
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   AlertTriangleIcon,
@@ -28,11 +30,11 @@ import { api } from "@/lib/api-client";
 import { isStaff } from "@/lib/roles";
 import { useI18n } from "@/lib/i18n";
 import { tt } from "@/lib/i18n-core";
-import { todayStr, addDaysStr } from "@/lib/date";
+import { todayStr, addDaysStr, fmtMD } from "@/lib/date";
 import { useSubteams } from "@/lib/subteams";
 import { useDialogs } from "@/components/ui/Dialogs";
 import { PageError, PageLoading } from "@/components/PageState";
-import { PRIORITIES, STATUSES, groupColor, priorityLabel, subteamLabel } from "@/lib/ui";
+import { PRIORITIES, STATUSES, groupColor, priorityLabel, statusLabel, subteamLabel } from "@/lib/ui";
 import { BoardGroup } from "@/components/board/BoardGroup";
 import { BoardHeader } from "@/components/board/BoardHeader";
 import { ColorCell, PriorityCell, StatusCell, StatusIcon } from "@/components/board/ColorCell";
@@ -125,6 +127,8 @@ function sameFilters(a: Filters, b: Filters) {
 }
 
 export default function TasksPage() {
+  const compact = useMobileLayout();
+  const mouseDrag = useMouseDrag();
   const { t } = useI18n();
   const { subteams } = useSubteams();
   const { toast, confirm } = useDialogs();
@@ -135,6 +139,7 @@ export default function TasksPage() {
   const [error, setError] = useState("");
   const [prefs, setPrefs] = useState<Prefs>(readPrefs);
   const [filters, setFilters] = useState<Filters>(EMPTY_FILTERS);
+  const [showTools, setShowTools] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(() => new Set());
   const [openId, setOpenId] = useState<number | null>(null);
   const [creating, setCreating] = useState<Partial<NewTaskInput> | null>(null);
@@ -636,13 +641,13 @@ export default function TasksPage() {
   ];
 
   return (
-    <div className="flex w-full flex-col pb-24">
+    <div className="flex w-full flex-col pb-24 [&>.fixed]:bottom-[max(1.25rem,env(safe-area-inset-bottom))] [&>.fixed]:max-h-[75dvh] [&>.fixed]:overflow-y-auto">
       <BoardHeader
         title={t("任務")}
         subtitle={
-          <span className="flex items-center gap-2.5">
+          <span className="flex items-center gap-2.5 max-sm:w-full">
             <span>{tt(`${stats.open} 項未完成`, `${stats.open} open`)}</span>
-            <Progress done={doneCount} total={tasks.length} label={false} className="w-24" />
+            <Progress done={doneCount} total={tasks.length} label={false} className="w-24 max-sm:flex-1" />
             <span className="tabular-nums">{tt(`完成 ${stats.donePct}%`, `${stats.donePct}% done`)}</span>
           </span>
         }
@@ -660,7 +665,7 @@ export default function TasksPage() {
       />
 
       {/* Quick views double as one-click filters */}
-      <div className="mb-4 flex gap-1 overflow-x-auto border-b border-border" role="tablist" aria-label={tt("快速檢視", "Quick views")}>
+      <div className="task-quick-views mb-4 flex gap-1 overflow-x-auto max-sm:mb-3 border-b border-border" role="tablist" aria-label={tt("快速檢視", "Quick views")}>
         {views.map((view) => {
           const active = sameFilters(filters, view.preset);
           return (
@@ -683,7 +688,7 @@ export default function TasksPage() {
       </div>
 
       {/* Toolbar: view switch, search, filters, display options */}
-      <div className="mb-4 flex flex-col gap-2.5">
+      <div className="mb-4 flex flex-col gap-2.5 max-sm:mb-3 max-sm:gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Tabs value={prefs.view} onValueChange={(value) => updatePrefs({ view: value as View })}>
             <TabsList>
@@ -691,7 +696,7 @@ export default function TasksPage() {
               <TabsTrigger value="board"><KanbanSquareIcon className="size-3.5" /> {t("看板")}</TabsTrigger>
             </TabsList>
           </Tabs>
-          <label className="flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[8px] border border-border bg-card px-3 text-muted-foreground focus-within:border-ring sm:max-w-sm">
+          <label className="task-search flex h-11 min-w-0 basis-full items-center gap-2 rounded-[8px] md:h-8 md:flex-1 border border-border bg-card px-3 text-muted-foreground focus-within:border-ring md:max-w-sm max-md:order-first">
             <SearchIcon className="size-4 shrink-0" />
             <input
               ref={searchRef}
@@ -715,7 +720,12 @@ export default function TasksPage() {
               <Kbd>F</Kbd>
             )}
           </label>
-          <div className="ml-auto flex flex-wrap items-center gap-2">
+          {compact && (
+            <Button type="button" variant="outline" aria-expanded={showTools} onClick={() => setShowTools(!showTools)}>
+              {tt("篩選", "Filters")}{narrowing ? " •" : ""}
+            </Button>
+          )}
+          <div className={compact && !showTools ? "hidden" : "ml-auto flex flex-wrap items-center gap-2"}>
             {prefs.view === "table" && (
               <Choice value={prefs.groupBy} onChange={(value) => updatePrefs({ groupBy: value as GroupBy })} options={groupByOptions} ariaLabel={tt("分組", "Group by")} />
             )}
@@ -730,7 +740,7 @@ export default function TasksPage() {
             )}
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className={compact && !showTools ? "hidden" : "flex flex-wrap items-center gap-1.5"}>
           <MultiFilter
             label={tt("負責人", "Assignee")}
             icon={<UsersIcon className="size-3.5" />}
@@ -787,7 +797,7 @@ export default function TasksPage() {
       {prefs.view === "table" ? (
         <div className="flex flex-col">
           {shownGroups.map((group) => {
-            const ids = group.tasks.map((task) => task.id);
+            const ids = (compact ? group.tasks.filter(canEdit) : group.tasks).map((task) => task.id);
             const allChecked = ids.length > 0 && ids.every((id) => selected.has(id));
             const someChecked = ids.some((id) => selected.has(id));
             const groupDone = group.tasks.filter((task) => task.status === "done").length;
@@ -803,9 +813,19 @@ export default function TasksPage() {
                 icon={prefs.groupBy === "status" ? <StatusIcon status={group.id} /> : undefined}
                 description={prefs.groupBy === "status" ? STATUS_HINT[group.id] : undefined}
                 count={group.tasks.length}
-                meta={group.tasks.length > 0 ? <Progress done={groupDone} total={group.tasks.length} className="hidden w-36 sm:inline-flex" /> : null}
+                meta={!compact && group.tasks.length > 0 ? <Progress done={groupDone} total={group.tasks.length} className="hidden w-36 sm:inline-flex" /> : null}
                 actions={
-                  groupCycle && canComplete ? (
+                  <>
+                  {compact && ids.length > 0 && (
+                    <label className="grid size-11 shrink-0 place-items-center">
+                      <input type="checkbox" className="size-4"
+                        aria-label={tt("全選此組", "Select group")}
+                        checked={allChecked}
+                        ref={el => { if (el) el.indeterminate = !allChecked && someChecked; }}
+                        onChange={e => toggleSelect(ids, e.target.checked)} />
+                    </label>
+                  )}
+                  {groupCycle && canComplete ? (
                     <Button
                       size="sm"
                       variant="outline"
@@ -816,12 +836,39 @@ export default function TasksPage() {
                       <CheckCircle2Icon />
                       <span className="hidden sm:inline">{tt("標記完成", "Mark complete")}</span>
                     </Button>
-                  ) : null
+                  ) : null}
+                  </>
                 }
                 footer={group.addable ? <AddTaskRow onCreate={(title) => createTask({ ...group.preset, title })} /> : null}
               >
                 {group.tasks.length === 0 ? (
                   <p className="px-4 py-5 text-sm text-muted-foreground">{tt("尚未新增任務，用下方輸入快速加入", "No tasks yet — add one below")}</p>
+                ) : compact ? (
+                  <ul className="divide-y divide-border">
+                    {group.tasks.map((task, index) => (
+                      <li key={task.id} className="flex min-w-0 items-center gap-1 px-1">
+                        {canEdit(task) && (
+                          <label className="grid size-11 shrink-0 place-items-center">
+                            <input type="checkbox" className="size-4" checked={selected.has(task.id)}
+                              onChange={(e) => toggleSelect([task.id], e.target.checked)} aria-label={task.title} />
+                          </label>
+                        )}
+                        <button type="button" className="compact-task min-w-0 flex-1 px-2 py-3 text-left" onClick={() => setOpenId(task.id)}>
+                          <span className="line-clamp-2 text-sm font-medium [overflow-wrap:anywhere]">{task.title}</span>
+                          <span className="mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground">
+                            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap"><StatusIcon status={task.status} size={13} />
+                            {statusLabel(task.status)}</span>
+                            <span className="truncate">{task.assignees.map(a => a.display_name).join(", ")}</span>
+                            {task.due_date && <span className="ml-auto shrink-0 tabular-nums">{fmtMD(task.due_date)}</span>}
+                          </span>
+                        </button>
+                        <RowMenu task={task} staff={staff} canUp={reorderable && canEdit(task) && index > 0}
+                          canDown={reorderable && canEdit(task) && index < group.tasks.length - 1}
+                          onOpen={() => setOpenId(task.id)} onCopy={() => copyLink(task)}
+                          onMove={(dir) => reorder(task, dir)} onDelete={() => confirmDelete([task])} />
+                      </li>
+                    ))}
+                  </ul>
                 ) : (
                   <table className="board-table is-interactive table-fixed" style={{ minWidth: showSubteam ? 1300 : 1180 }}>
                     {/* Fixed column widths keep every group's columns aligned */}
@@ -990,7 +1037,7 @@ export default function TasksPage() {
             return (
               <section
                 key={column.key}
-                className={`flex max-h-[calc(100dvh-14rem)] min-h-64 flex-col rounded-[8px] border bg-background transition-colors duration-200 ${
+                className={`flex min-w-0 md:pointer-fine:max-h-[calc(100dvh-14rem)] min-h-64 flex-col rounded-[8px] border bg-background transition-colors duration-200 ${
                   dragOver === column.key ? "border-[var(--c-blue)] bg-primary-soft" : "border-border"
                 }`}
                 onDragOver={(event) => {
@@ -1027,7 +1074,7 @@ export default function TasksPage() {
                     )}
                   </p>
                 </header>
-                <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto px-2 pb-2">
+                <div className="flex min-h-0 flex-1 flex-col gap-2 md:pointer-fine:overflow-y-auto px-2 pb-2">
                   {columnTasks.map((task) => {
                     const editable = canEdit(task);
                     const itemsDone = task.items.filter((item) => item.done).length;
@@ -1036,7 +1083,7 @@ export default function TasksPage() {
                     return (
                       <article
                         key={task.id}
-                        draggable={editable}
+                        draggable={editable && mouseDrag}
                         onDragStart={(event) => {
                           event.dataTransfer.setData("text/plain", String(task.id));
                           event.dataTransfer.effectAllowed = "move";
@@ -1047,14 +1094,14 @@ export default function TasksPage() {
                           if (event.key === "Enter") setOpenId(task.id);
                         }}
                         tabIndex={0}
-                        className={`group/card flex cursor-pointer flex-col gap-2 rounded-[6px] border border-border bg-card p-3 outline-none transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--c-gray)_60%,transparent)] hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring ${editable ? "active:cursor-grabbing" : ""}`}
+                        className={`group/card flex min-w-0 shrink-0 cursor-pointer flex-col gap-2 rounded-[6px] border border-border bg-card p-3 outline-none transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-[color-mix(in_srgb,var(--c-gray)_60%,transparent)] hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring ${editable ? "active:cursor-grabbing" : ""}`}
                       >
                         <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
                           <StatusIcon status={task.status} size={14} />
                           <span className="min-w-0 truncate">{project ?? tt("無專案", "No project")}</span>
                           <span className="ml-auto">{task.assignees?.length > 0 && <AvatarStack names={task.assignees.map((person) => person.display_name)} size={20} />}</span>
                         </div>
-                        <p className="text-sm leading-snug font-medium break-words group-hover/card:text-[var(--c-blue)]">{task.title}</p>
+                        <p className="text-sm leading-snug font-medium [overflow-wrap:anywhere] group-hover/card:text-[var(--c-blue)]">{task.title}</p>
                         <div className="flex flex-wrap items-center gap-1.5">
                           {priority && <Pill color={priority.color}>{priorityLabel(task.priority)}</Pill>}
                           <Pill color={subteamColorOptions.find((item) => item.value === task.subteam)?.color ?? "var(--c-gray)"}>{subteamOptions.find((item) => item.value === task.subteam)?.label ?? subteamLabel(task.subteam)}</Pill>
@@ -1253,7 +1300,7 @@ function RowMenu({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        className="flex size-7 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
+        className="flex size-7 max-md:size-11 shrink-0 items-center justify-center rounded-[4px] text-muted-foreground hover:bg-muted hover:text-foreground aria-expanded:bg-muted"
         aria-label={tt(`「${task.title}」的更多動作`, `More actions for "${task.title}"`)}
       >
         <MoreHorizontalIcon className="size-4" />

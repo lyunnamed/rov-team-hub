@@ -45,16 +45,16 @@ export default function DiveLogsPage() {
   const [fAuthor, setFAuthor] = useState<string[]>([]);
   const [openId, setOpenId] = useState<number | null>(null);
 
-  async function load() {
-    const [l, e, u, cy] = await Promise.all([
+  function load() {
+    return Promise.all([
       api<{ logs: DiveLog[] }>("/api/divelogs"),
-      api<{ events: unknown[] }>("/api/events").catch(() => ({ events: [] })),
       api<{ user: Me | null }>("/api/auth/me"),
       api<{ cycles: Cycle[] }>("/api/cycles").catch(() => ({ cycles: [] as Cycle[] })),
-    ]);
-    setLogs(l.logs);
-    setCycles(cy.cycles);
-    setMe(u.user);
+    ]).then(([l, u, cy]) => {
+      setLogs(l.logs);
+      setCycles(cy.cycles);
+      setMe(u.user);
+    });
   }
 
   useEffect(() => {
@@ -228,7 +228,7 @@ export default function DiveLogsPage() {
         if (rows.length === 0) return null;
         return (
           <BoardGroup key={month} title={monthLabel(month)} color={groupColor(mi)} count={rows.length}>
-            <table className="board-table is-interactive table-fixed" style={{ minWidth: 1100 }}>
+            <table className="board-table is-interactive table-fixed phone-rows divelogs-rows" style={{ minWidth: 1100 }}>
               <colgroup>
                 <col style={{ width: 130 }} />
                 <col />

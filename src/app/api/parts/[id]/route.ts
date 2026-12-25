@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
-import { getPartByToken } from "@/lib/db";
 import { logAudit } from "@/lib/audit";
 import { pushToUsers } from "@/lib/push";
 import { after } from "next/server";

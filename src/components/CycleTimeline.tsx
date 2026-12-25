@@ -30,7 +30,7 @@ export default function CycleTimeline({ cycles, today, bare = false }: { cycles:
   const todayPos = today >= minStart && today <= maxEnd ? pos(today) : null;
 
   // 日期格度：跨度內自動選 7 / 14 / 30 天刻度
-  const step = total <= 35 ? 7 : total <= 100 ? 14 : 30;
+  const step = total <= 35 ? 7 : total <= 100 ? 14 : Math.max(30, Math.ceil(total / 7));
   const ticks: string[] = [];
   for (let d = minStart; daysBetween(minStart, d) <= total; d = addDaysStr(d, step)) {
     ticks.push(d);
@@ -52,12 +52,12 @@ export default function CycleTimeline({ cycles, today, bare = false }: { cycles:
       )}
       <div className="flex gap-2">
         {/* 左側名稱欄 */}
-        <div className="w-32 shrink-0">
+        <div className="w-[34%] max-w-32 shrink-0">
           <div className="h-5" />
           <div className="space-y-2">
             {shown.map((c) => (
               <div key={c.id} className="flex h-6 items-center">
-                <span className="w-32 truncate text-xs text-ink-muted" title={c.title}>
+                <span className="w-full truncate text-xs text-ink-muted" title={c.title}>
                   {c.title}
                 </span>
               </div>
@@ -65,13 +65,13 @@ export default function CycleTimeline({ cycles, today, bare = false }: { cycles:
           </div>
         </div>
         {/* 右側刻度＋長條區（格線與今日線貫穿全部列） */}
-        <div className="relative flex-1">
-          <div className="relative h-5">
+        <div className="@container relative min-w-0 flex-1">
+          <div className="relative h-5 overflow-hidden">
             {ticks.map((d) => (
               <span
                 key={d}
-                className="absolute top-0 -translate-x-1/2 text-[10px] text-ink-tertiary"
-                style={{ left: `${pos(d)}%` }}
+                className="absolute top-0 hidden -translate-x-1/2 text-[10px] text-ink-tertiary odd:block @xs:block"
+                style={{ left: `clamp(16px, ${pos(d)}%, 100% - 16px)` }}
               >
                 {fmtMD(d)}
               </span>

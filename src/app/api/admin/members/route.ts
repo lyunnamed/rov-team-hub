@@ -4,7 +4,6 @@ import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
 import { logAudit } from "@/lib/audit";
 import { hashPassword } from "@/lib/password";
-import type { Member } from "@/lib/types";
 
 export async function POST(req: NextRequest) {
   const me = await getSessionUser();

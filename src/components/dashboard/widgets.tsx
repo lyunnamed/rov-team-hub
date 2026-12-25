@@ -110,7 +110,7 @@ function TaskTable({ tasks, cols, today, data, limit = 50 }: { tasks: Task[]; co
     late: tt("逾期", "Days late"),
   };
   return (
-    <table className="w-full border-collapse text-[13px]">
+    <table className="dashboard-tasks w-full border-collapse text-[13px]">
       <thead className="sticky top-0 z-[1] bg-card">
         <tr className="text-left text-xs text-muted-foreground">
           {cols.map((c) => (
@@ -122,7 +122,7 @@ function TaskTable({ tasks, cols, today, data, limit = 50 }: { tasks: Task[]; co
         {tasks.slice(0, limit).map((t) => (
           <tr key={t.id} className="border-b border-border/60 last:border-0 hover:bg-muted/60">
             {cols.map((c) => (
-              <td key={c} className={`px-2 py-1.5 align-middle ${c === "task" ? "min-w-40" : "whitespace-nowrap"}`}>
+              <td key={c} data-field={c} className={`px-2 py-1.5 align-middle ${c === "task" ? "min-w-40" : "whitespace-nowrap"}`}>
                 {c === "due" && <span className="tabular-nums">{t.due_date ? `${weekdayCn(t.due_date)} ${fmtMD(t.due_date)}` : "—"}</span>}
                 {c === "task" && (
                   <Link href={`/tasks?task=${t.id}`} className="inline-flex items-start gap-1.5 hover:underline">

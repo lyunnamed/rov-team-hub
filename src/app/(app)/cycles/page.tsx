@@ -284,7 +284,7 @@ export default function CyclesPage() {
     );
 
   return (
-    <div className="flex w-full min-w-0 flex-col gap-6 pb-24">
+    <div className="flex w-full min-w-0 flex-col gap-6 pb-24 max-sm:gap-4 max-sm:pb-6 max-sm:[&>:first-child]:mb-0">
       <BoardHeader
         title={t("專案")}
         subtitle={tt(`${active.length} 個進行中 · ${upcoming.length} 個即將開始 · ${pending.length} 個審批中`, `${active.length} active · ${upcoming.length} upcoming · ${pending.length} in review`)}
@@ -481,15 +481,15 @@ function ProjectCard({
   return (
     <article className="min-w-0 overflow-hidden rounded-[8px] border border-border bg-card transition-colors hover:border-[color-mix(in_srgb,var(--c-gray)_55%,transparent)]">
       <div className="flex flex-col gap-3 px-4 py-3.5">
-        <div className="flex min-w-0 items-start gap-3">
-          <div className="min-w-0 flex-1">
+        <div className="flex min-w-0 flex-wrap items-start gap-3">
+          <div className="min-w-0 flex-1 basis-40">
             <div className="flex min-w-0 items-center gap-2">
               <Label color={st.color}>{st.label}</Label>
-              <h3 className="min-w-0 truncate text-base font-semibold" title={c.title}>{c.title}</h3>
+              <h3 className="min-w-0 text-base font-semibold [overflow-wrap:anywhere] sm:truncate" title={c.title}>{c.title}</h3>
             </div>
             {c.description && <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">{c.description}</p>}
           </div>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="ml-auto flex flex-wrap items-center gap-1.5">
             {extra}
             {decision === "approve" && (
               <>
@@ -619,7 +619,7 @@ function ProjectTasks({
   return (
     <div className="border-t border-border">
       <div className="overflow-x-auto">
-        <table className="board-table table-fixed" style={{ minWidth: 820 }}>
+        <table className="board-table table-fixed phone-rows project-tasks" style={{ minWidth: 820 }}>
           <colgroup>
             <col />
             <col style={{ width: 140 }} />

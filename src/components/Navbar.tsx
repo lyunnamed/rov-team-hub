@@ -2,7 +2,7 @@
 
 import { isStaff } from "@/lib/roles";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   CalendarIcon,
@@ -40,6 +40,7 @@ export default function Navbar({
   teamName: string;
   children: React.ReactNode;
 }) {
+  const router = useRouter();
   const pathname = usePathname();
   const { t, lang, toggle } = useI18n();
   const [busy, setBusy] = useState(false);
@@ -48,7 +49,8 @@ export default function Navbar({
   async function logout() {
     setBusy(true);
     await fetch("/api/auth/logout", { method: "POST" });
-    window.location.href = "/login";
+    router.replace("/login");
+    router.refresh();
   }
 
   const links = [
@@ -67,8 +69,8 @@ export default function Navbar({
 
   return (
     <Sheet open={open} onOpenChange={setOpen}>
-    <div className="fixed inset-0 flex overflow-hidden overscroll-none pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-background text-foreground">
-      <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar md:flex">
+    <div className="app-shell fixed inset-0 flex overflow-hidden overscroll-none pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] bg-background text-foreground">
+      <aside className="hidden w-[240px] shrink-0 flex-col overflow-y-auto border-r border-sidebar-border bg-sidebar wide-nav:flex">
         <div className="flex items-center gap-2 px-4 pt-4 pb-3">
           <span
             className="flex size-8 shrink-0 items-center justify-center rounded-[6px] text-sm font-medium text-white"
@@ -125,28 +127,28 @@ export default function Navbar({
             type="button"
             variant="ghost"
             size="icon"
-            className="text-foreground md:hidden"
+            className="text-foreground wide-nav:hidden"
             onClick={() => setOpen(true)}
             aria-label={t("頁面")}
           >
             <MenuIcon className="size-5" />
           </Button>
-          <span className="truncate text-sm font-medium md:hidden">{teamName}</span>
+          <span className="truncate text-sm font-medium wide-nav:hidden">{teamName}</span>
           <Button
             type="button"
             variant="ghost"
             onClick={() => window.dispatchEvent(new Event("rov-palette"))}
-            className="mx-auto hidden h-8 w-full max-w-[400px] justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-normal text-muted-foreground hover:bg-muted md:flex"
+            className="mx-auto hidden h-8 w-full max-w-[400px] justify-center gap-2 rounded-full border border-border bg-card px-3 text-sm font-normal text-muted-foreground hover:bg-muted wide-nav:flex"
           >
             <SearchIcon className="size-4" />
             {t("搜尋")}
           </Button>
-          <div className="ml-auto flex items-center gap-1 md:ml-0">
+          <div className="ml-auto flex items-center gap-1 wide-nav:ml-0">
             <Button
               type="button"
               variant="ghost"
               size="icon"
-              className="rounded-full bg-muted md:hidden"
+              className="rounded-full bg-muted wide-nav:hidden"
               onClick={() => window.dispatchEvent(new Event("rov-palette"))}
               aria-label={t("搜尋")}
             >
@@ -166,10 +168,10 @@ export default function Navbar({
             </Link>
           </div>
         </header>
-        <div className="min-h-0 flex-1 overflow-auto overscroll-contain bg-background px-4 py-5 md:px-8">{children}</div>
+        <div className="app-scroll min-h-0 flex-1 overflow-auto overscroll-contain bg-background px-4 py-5 max-sm:pt-3 wide-nav:px-8">{children}</div>
       </div>
 
-      <SheetContent side="left" className="w-[280px] gap-1 bg-sidebar p-3 md:hidden">
+      <SheetContent side="left" className="w-[280px] gap-1 overflow-y-auto overscroll-contain bg-sidebar p-3 [&>a]:shrink-0">
         <SheetHeader className="p-0 pr-8">
           <SheetTitle className="truncate">{teamName}</SheetTitle>
         </SheetHeader>

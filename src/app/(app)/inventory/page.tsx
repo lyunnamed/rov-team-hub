@@ -189,6 +189,8 @@ export default function InventoryPage() {
   return (
     <div className="space-y-4">
       <BoardHeader
+        stackActions
+        actionClassName="inventory-actions"
         title={tt("庫存", "Inventory")}
         subtitle={tt("找東西放哪、回報快用完或沒有了", "Find where things are, report what's low or out")}
         action={
@@ -355,7 +357,7 @@ export default function InventoryPage() {
         if (rows.length === 0) return null;
         return (
           <BoardGroup key={statusKey} title={st.label} color={st.color} icon={<StatusDot color={st.color} />} count={rows.length}>
-            <table className="board-table is-interactive table-fixed" style={{ minWidth: 1080 }}>
+            <table className="board-table is-interactive table-fixed phone-rows inventory-rows" style={{ minWidth: 1080 }}>
               <colgroup>
                 <col />
                 <col style={{ width: 230 }} />

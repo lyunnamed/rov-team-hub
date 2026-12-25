@@ -3,7 +3,6 @@ import { sql } from "@/lib/pg";
 import { getSessionUser } from "@/lib/auth";
 import { isStaff } from "@/lib/roles";
 import { getEvents } from "@/lib/db";
-import type { TeamEvent } from "@/lib/types";
 
 export async function GET() {
   const user = await getSessionUser();

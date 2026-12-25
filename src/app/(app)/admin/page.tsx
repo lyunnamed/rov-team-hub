@@ -72,34 +72,40 @@ export default function AdminPage() {
   const [resetPw, setResetPw] = useState("");
   const [logs, setLogs] = useState<AuditRow[]>([]);
 
-  async function load() {
-    const [u, s, m, a] = await Promise.all([
+  function load(isActive = () => true) {
+    return Promise.all([
       api<{ user: Me | null }>("/api/auth/me"),
       api<AdminSettings>("/api/admin/settings"),
       api<{ members: Member[] }>("/api/members"),
       api<{ logs: AuditRow[] }>("/api/admin/audit-log").catch(() => ({ logs: [] as AuditRow[] })),
-    ]);
-    setMe(u.user);
-    setSettings(s);
-    setTeamName(s.team_name);
-    setCompDate(s.competition_date ?? "");
-    setWebhook(s.discord_webhook ?? "");
+    ]).then(([u, s, m, a]) => {
+      if (!isActive()) return;
+      setMe(u.user);
+      setSettings(s);
+      setTeamName(s.team_name);
+      setCompDate(s.competition_date ?? "");
+      setWebhook(s.discord_webhook ?? "");
 
-    setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
-    setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
-    setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
-    setGoogleClientId(s.google_client_id ?? "");
-    setGoogleClientSecret(s.google_client_secret ?? "");
-    setGoogleDomains(s.google_domains ?? "");
-    setGoogleLeaderEmails(s.google_leader_emails ?? "");
-    setGoogleTeacherEmails(s.google_teacher_emails ?? "");
-    setMembers(m.members);
-    setLogs(a.logs ?? []);
-    setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+      setWcTeacherCycle(s.teams_webhook_teacher_cycle ?? "");
+      setWcLeaderCycle(s.teams_webhook_leader_cycle ?? "");
+      setWcTeacherParts(s.teams_webhook_teacher_parts ?? "");
+      setGoogleClientId(s.google_client_id ?? "");
+      setGoogleClientSecret(s.google_client_secret ?? "");
+      setGoogleDomains(s.google_domains ?? "");
+      setGoogleLeaderEmails(s.google_leader_emails ?? "");
+      setGoogleTeacherEmails(s.google_teacher_emails ?? "");
+      setMembers(m.members);
+      setLogs(a.logs ?? []);
+      setStList(JSON.parse(JSON.stringify(s.subteams ?? [])));
+    });
   }
 
   useEffect(() => {
-    load().catch((err: Error) => setError(err.message));
+    let active = true;
+    load(() => active).catch((err: Error) => {
+      if (active) setError(err.message);
+    });
+    return () => { active = false; };
   }, []);
 
   if (error) return <PageError message={error} />;
@@ -330,8 +336,8 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <h1 className="board-title">{t("團隊設定")}（{t("隊長與老師")}）</h1>
+    <div className="space-y-6 max-sm:space-y-4">
+      <h1 className="board-title">{t("團隊設定")}<span className="max-sm:mt-1 max-sm:block max-sm:text-sm max-sm:font-normal max-sm:text-muted-foreground">（{t("隊長與老師")}）</span></h1>
       {msg && (
         <p className="rounded-lg border border-emerald-500/30 bg-green-50 px-3 py-2 text-sm text-emerald-600">
           {msg}
@@ -528,7 +534,7 @@ export default function AdminPage() {
       <Card><CardContent>
         <h2 className="mb-3 font-bold">{t("成員")}（{members.length}）</h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="member-rows w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-ink-tertiary">
                 <th className="px-2 py-2 font-medium">{t("名稱")}</th>
@@ -716,9 +722,9 @@ function WebhookRow({
   const { t } = useI18n();
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <span className="w-64 shrink-0 text-sm text-ink-subtle">{label}</span>
+      <span className="w-64 max-w-full shrink-0 text-sm text-ink-subtle">{label}</span>
       <Input
-        className="min-w-64 flex-1 rounded-lg border border-hairline-strong bg-surface-1 px-3 py-2 text-sm text-ink placeholder:text-ink-tertiary focus:border-primary focus:outline-none"
+        className="min-w-0 basis-64 flex-1 sm:min-w-64 rounded-lg border border-hairline-strong bg-surface-1 px-3 py-2 text-sm text-ink placeholder:text-ink-tertiary focus:border-primary focus:outline-none"
         placeholder={placeholder ?? `https://…（${t("Teams 或 Power Automate 的 Webhook 網址")}）`}
         value={value}
         onChange={(e) => onChange(e.target.value)}

@@ -1,22 +1,23 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useI18n } from "@/lib/i18n";
 import { Button } from "@/components/ui/button";
+
+function subscribeTheme(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  return () => observer.disconnect();
+}
 
 /** 明暗模式切換：跟隨 localStorage（rov_theme），切換即時生效並持久化 */
 export default function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const { t } = useI18n();
-  const [theme, setTheme] = useState<"light" | "dark">("dark");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("rov_theme");
-      setTheme(saved === "light" ? "light" : "dark");
-    } catch {
-      setTheme("dark");
-    }
-  }, []);
+  const theme = useSyncExternalStore(
+    subscribeTheme,
+    () => document.documentElement.dataset.theme ?? "dark",
+    () => "dark",
+  );
 
   function toggle() {
     const next = theme === "dark" ? "light" : "dark";
@@ -28,7 +29,6 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
     } catch {
       /* 忽略 */
     }
-    setTheme(next);
   }
 
   const label = theme === "light" ? t("切換深色模式") : t("切換淺色模式");

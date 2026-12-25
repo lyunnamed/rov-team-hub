@@ -63,7 +63,6 @@ function LoginInner() {
   function googleLogin() {
     setGoogleBusy(true);
     setError("");
-    window.location.href = "/api/auth/google/start";
   }
 
   return (
@@ -79,10 +78,12 @@ function LoginInner() {
               {t(error)}
             </p>
           )}
-          <Button variant="outline" className="w-full" onClick={googleLogin} disabled={googleBusy}>
-            <GoogleIcon />
-            {googleBusy ? t("前往 Google…") : t("使用 Google 帳號登入")}
-          </Button>
+          <form action="/api/auth/google/start" method="get" onSubmit={googleLogin}>
+            <Button type="submit" variant="outline" className="w-full" disabled={googleBusy}>
+              <GoogleIcon />
+              {googleBusy ? t("前往 Google…") : t("使用 Google 帳號登入")}
+            </Button>
+          </form>
           <div className="flex items-center gap-3 text-xs text-muted-foreground">
             <div className="h-px flex-1 bg-border" />
             {t("或使用帳號密碼")}

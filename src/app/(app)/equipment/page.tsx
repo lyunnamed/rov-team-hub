@@ -47,18 +47,18 @@ export default function EquipmentPage() {
   const [due, setDue] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function load() {
-    const [e, u, m] = await Promise.all([
+  function load() {
+    return Promise.all([
       api<{ equipment: Equipment[] }>("/api/equipment"),
       api<{ user: Me | null }>("/api/auth/me"),
       api<{ members: Member[] }>("/api/members").catch(() => ({ members: [] as Member[] })),
-    ]);
-    setEquipment(e.equipment);
-    setMe(u.user);
-    setMembers(m.members);
+    ]).then(([e, u, m]) => {
+      setEquipment(e.equipment);
+      setMe(u.user);
+      setMembers(m.members);
+    });
   }
 
-  const bgReload = () => { load().catch(() => {}); };
   useEffect(() => {
     load().catch((err: Error) => setError(err.message));
   }, []);
@@ -282,6 +282,7 @@ export default function EquipmentPage() {
   return (
     <div className="space-y-4">
       <BoardHeader
+        stackActions
         title={t("設備借用")}
         subtitle={tt(`目前借出 ${borrowed.length} 項`, `${borrowed.length} out on loan`)}
         action={
@@ -324,7 +325,7 @@ export default function EquipmentPage() {
         if (rows.length === 0) return null;
         return (
           <BoardGroup key={status.value} title={status.label} color={status.color} icon={<StatusDot color={status.color} />} count={rows.length}>
-            <table className="board-table is-interactive table-fixed" style={{ minWidth: 920 }}>
+            <table className="board-table is-interactive table-fixed phone-rows equipment-rows" style={{ minWidth: 920 }}>
               <colgroup>
                 <col />
                 <col style={{ width: 130 }} />

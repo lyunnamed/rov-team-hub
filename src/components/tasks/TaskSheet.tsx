@@ -274,11 +274,11 @@ export function TaskSheet({
   }[task.status] ?? { bg: "var(--c-gray)", label: task.status };
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
+    <div className="flex h-full min-h-0 flex-col max-md:overflow-y-auto max-md:overscroll-contain">
       {/* Header: title, number, state badge, project */}
-      <div className="border-b border-border px-6 pt-5 pb-4 pr-14">
+      <div className="shrink-0 border-b border-border px-4 pt-4 pb-3 pr-14 md:pl-6 md:pt-5 md:pb-4">
         <div className="flex items-start gap-3">
-          <SheetTitle className="min-w-0 flex-1 text-[26px] leading-tight font-normal">
+          <SheetTitle className="min-w-0 flex-1 text-xl md:text-[26px] leading-tight font-normal">
             {editingTitle ? (
               <textarea
                 autoFocus
@@ -301,12 +301,12 @@ export function TaskSheet({
               />
             ) : (
               <span className="group/title">
-                <span className="break-words">{task.title}</span>
+                <span className="[overflow-wrap:anywhere]">{task.title}</span>
                 {editable && (
                   <button
                     type="button"
                     onClick={() => setEditingTitle(true)}
-                    className="ml-2 inline-flex size-7 translate-y-[-3px] items-center justify-center rounded-[6px] text-muted-foreground opacity-0 transition-opacity group-hover/title:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
+                    className="ml-2 inline-flex size-7 translate-y-[-3px] items-center justify-center rounded-[6px] text-muted-foreground opacity-0 [@media(hover:none)]:opacity-100 transition-opacity group-hover/title:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100"
                     aria-label={tt("編輯標題", "Edit title")}
                   >
                     <PencilIcon className="size-4" />
@@ -334,7 +334,7 @@ export function TaskSheet({
             <StatusIcon status={task.status} className="[&_*]:!stroke-white [&_circle]:!fill-none [&_path]:!fill-white" />
             {stateBadge.label}
           </span>
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border border-border px-2.5 text-muted-foreground">
+          <span className="inline-flex min-h-7 max-w-full items-center gap-1.5 rounded-xl border border-border px-2.5 py-1 text-muted-foreground [overflow-wrap:anywhere]">
             <FolderIcon className="size-3.5" />
             {cycle ? cycle.title : tt("未分專案", "No project")}
           </span>
@@ -347,7 +347,7 @@ export function TaskSheet({
         </SheetDescription>
       </div>
 
-      <div className="grid min-h-0 flex-1 overflow-y-auto md:grid-cols-[minmax(0,1fr)_17rem]">
+      <div className="grid min-w-0 grid-cols-1 max-md:shrink-0 md:min-h-0 md:flex-1 md:overflow-y-auto md:grid-cols-[minmax(0,1fr)_17rem]">
         {/* Main column */}
         <div className="flex min-w-0 flex-col gap-6 px-6 py-5">
           {/* Description, shown like the opening comment */}
@@ -506,7 +506,7 @@ export function TaskSheet({
                         {(entry.user_id === me.id || staff) && (
                           <DropdownMenu>
                             <DropdownMenuTrigger
-                              className="ml-auto flex size-7 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 transition-opacity group-hover/comment:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100"
+                              className="ml-auto flex size-7 items-center justify-center rounded-[6px] text-muted-foreground opacity-0 [@media(hover:none)]:opacity-100 transition-opacity group-hover/comment:opacity-100 hover:bg-muted hover:text-foreground focus-visible:opacity-100 aria-expanded:opacity-100"
                               aria-label={tt("留言選項", "Comment options")}
                             >
                               <MoreHorizontalIcon className="size-4" />
@@ -584,7 +584,7 @@ export function TaskSheet({
         </div>
 
         {/* Sidebar */}
-        <aside className="flex flex-col border-t border-border px-5 py-2 text-sm md:border-t-0 md:border-l">
+        <aside className="flex min-w-0 flex-col border-t border-border px-5 py-2 text-sm md:border-t-0 md:border-l">
           <div className="border-b border-border py-2">
             <SidebarPicker
               title={tt("負責人", "Assignees")}

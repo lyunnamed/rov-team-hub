@@ -182,8 +182,8 @@ export function NewTaskSheet({
         </div>
       )}
 
-      <div className="flex items-center gap-3 border-t border-border px-5 py-3">
-        <label className="flex items-center gap-2 text-sm text-muted-foreground">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 border-t border-border px-4 py-2">
+        <label className="flex items-center gap-2 text-sm text-muted-foreground max-[390px]:basis-full">
           <input type="checkbox" className="size-4 accent-[#0073ea]" checked={another} onChange={(event) => setAnother(event.target.checked)} />
           {tt("建立後繼續新增", "Create another")}
         </label>
