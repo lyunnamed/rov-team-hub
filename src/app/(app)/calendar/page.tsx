@@ -392,10 +392,10 @@ export default function CalendarPage() {
         </span>
       </div>
 
-      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="schedule-grid grid min-w-0 grid-cols-[minmax(0,1fr)] gap-4 2xl:grid-cols-[minmax(0,1fr)_22rem]">
         {/* Month grid */}
         <div className="min-w-0 overflow-hidden rounded-[6px] border border-border bg-card">
-          <div className="grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-border bg-muted/50">
+          <div className="schedule-weekdays grid grid-cols-[repeat(7,minmax(0,1fr))] border-b border-border bg-muted/50">
             {weekdayNames.map((name, i) => (
               <div key={name} className={`truncate px-1.5 py-2 text-xs sm:px-3 font-semibold tracking-wide uppercase ${i === 0 || i === 6 ? "text-muted-foreground/80" : "text-muted-foreground"}`}>
                 {name}

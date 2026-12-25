@@ -322,7 +322,7 @@ export default function DisplayBoard({
             </div>
           </div>
 
-          <div className="min-h-0 flex-1">
+          <div className="min-h-0 flex-1 pointer-coarse:flex-none">
             <MonthCalendar events={data.events} tasks={data.tasksDue} today={today} />
           </div>
         </div>

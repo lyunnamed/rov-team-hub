@@ -86,7 +86,7 @@ export default function Navbar({
               <Link
                 key={item.href}
                 href={item.href}
-                className={`flex h-9 items-center gap-2 rounded-[4px] px-2 text-sm transition-colors duration-150 ${
+                className={`flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-[4px] px-2 text-sm transition-colors duration-150 ${
                   active ? "bg-primary-soft font-medium text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
@@ -99,7 +99,7 @@ export default function Navbar({
         <div className="mt-auto flex flex-col gap-0.5 border-t border-border px-2 py-2">
           <Link
             href="/account"
-            className={`flex h-9 items-center gap-2 rounded-[4px] px-2 text-sm ${
+            className={`flex h-9 pointer-coarse:h-11 items-center gap-2 rounded-[4px] px-2 text-sm ${
               pathname === "/account" ? "bg-primary-soft font-medium text-primary-soft-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
             }`}
           >
@@ -178,7 +178,7 @@ export default function Navbar({
             key={item.href}
             href={item.href}
             onClick={() => setOpen(false)}
-            className={`flex h-10 items-center gap-2 rounded-[4px] px-2 text-sm ${
+            className={`flex h-10 pointer-coarse:h-11 items-center gap-2 rounded-[4px] px-2 text-sm ${
               pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")) ? "bg-primary-soft font-medium text-primary-soft-foreground" : "text-muted-foreground"
             }`}
           >
@@ -186,7 +186,7 @@ export default function Navbar({
             {item.label}
           </Link>
         ))}
-        <Link href="/account" onClick={() => setOpen(false)} className="mt-2 flex h-10 items-center gap-2 px-2 text-sm">
+        <Link href="/account" onClick={() => setOpen(false)} className="mt-2 flex h-10 pointer-coarse:h-11 items-center gap-2 px-2 text-sm">
           <UserIcon className="size-4" />
           {user.display_name}
         </Link>

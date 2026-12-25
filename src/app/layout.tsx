@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
+import "./tablet.css";
 import I18nProvider from "@/lib/i18n";
 import SubteamsProvider from "@/lib/subteams";
 import { cn } from "@/lib/utils";

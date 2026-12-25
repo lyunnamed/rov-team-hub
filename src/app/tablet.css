@@ -1,0 +1,42 @@
+/* The wall calendar can be taller than a landscape touch screen. */
+@media (pointer: coarse) {
+  .board-root {
+    height: auto;
+    overflow: auto;
+  }
+}
+
+@media (pointer: coarse) and (min-width: 768px) and (max-width: 1440px) {
+  .app-shell > aside { width: 13rem; }
+  .app-scroll { padding-inline: 1.25rem; }
+  .app-scroll [aria-haspopup="menu"] { min-width: 44px; }
+
+  .task-quick-views { flex-wrap: wrap; }
+  .task-quick-views > button { gap: .25rem; padding-inline: .375rem; }
+  .task-search { height: 2.75rem; }
+
+  /* Keep the title and its details aligned across compact rows. */
+  .compact-task, .compact-part {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 40%;
+    align-items: center;
+    gap: 1rem;
+  }
+  .compact-task { grid-template-columns: minmax(0, 1fr) 46%; }
+  :is(.compact-task, .compact-part) > span + span { margin-top: 0; }
+  .compact-task > span + span { gap: .75rem; }
+
+  .phone-rows:is(.equipment-rows, .inventory-rows) tr {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .schedule-weekdays > div { padding-inline: .25rem; }
+  .schedule-grid button[role="gridcell"] { height: 4rem; }
+
+  @media (orientation: landscape) {
+    .schedule-grid:has(button[role="gridcell"]) {
+      align-items: start;
+      grid-template-columns: minmax(0, 1fr) 36%;
+    }
+  }
+}
